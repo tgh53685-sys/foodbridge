@@ -22,3 +22,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local environment secrets and SQLite runtime DB
+.env
+.env.*
+!.env.example
+*.db
+*.db-wal
+*.db-shm

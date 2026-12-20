@@ -1,55 +1,214 @@
+export type UserRole = 'donor' | 'ngo' | 'admin';
+
+export type VerificationStatus = 'verified' | 'pending' | 'unverified' | 'rejected';
+
 export type FoodCategory = 'vegetarian' | 'vegan' | 'meat' | 'bakery';
 
-export type DonationStatus = 'available' | 'claimed' | 'expired';
+export type VegClassification = 'veg' | 'vegan' | 'non-veg' | 'mixed';
+
+export type StorageRequirement = 'hot_holding' | 'refrigerated' | 'ambient_cool' | 'frozen';
+
+export type LifecycleStatus =
+  | 'listed'
+  | 'ngo_notified'
+  | 'accepted'
+  | 'pickup_assigned'
+  | 'picked_up'
+  | 'delivered'
+  | 'completed';
+
+export type DonationStatus = 'available' | 'claimed' | 'completed' | 'expired';
+
+export interface GeoPoint {
+  lat: number;
+  lng: number;
+}
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  role: UserRole;
+  name: string;
+  orgName: string;
+  orgType: string;
+  phone: string;
+  area: string;
+  address: string;
+  location: GeoPoint;
+  verificationStatus: VerificationStatus;
+  verificationNote?: string;
+  capacityKg: number; // meaningful for NGOs
+  requiredQuantityKg: number; // daily target need for NGOs
+  dietaryPrefs: FoodCategory[];
+  pickupAvailable: boolean;
+  maxDistanceKm: number;
+  ratingAvg: number;
+  ratingCount: number;
+  suspended: boolean;
+  createdAt: string;
+  isDemo: boolean;
+}
+
+export interface LifecycleEvent {
+  step: LifecycleStatus;
+  label: string;
+  actor: string;
+  note?: string;
+  timestamp: string;
+}
+
+export interface AIAnalysisResult {
+  engine: 'gemini-vision' | 'heuristic-demo';
+  engineLabel: string;
+  suggestedTitle: string;
+  suggestedCategory: FoodCategory;
+  vegType: VegClassification;
+  estimatedServings: number;
+  estimatedWeightKg: number;
+  confidence: number; // 0..1
+  spoilageSignals: string[];
+  visualNotes: string[];
+  storagePrecautions: string[];
+  recommendedStorage: StorageRequirement;
+  suggestedAllergens: string[];
+  requiresHumanInspection: true;
+  autoApproved: false;
+  safetyDisclaimer: string;
+  analyzedAt: string;
+}
 
 export interface ClaimInfo {
+  ngoId?: string;
   organizationName: string;
   contactPerson: string;
   contactDetails: string;
   pickupNote?: string;
-  claimedAt: string; // ISO string
-  pickupOtp: string; // 6-digit demo verification code
+  pickupPartnerName?: string;
+  pickupPartnerPhone?: string;
+  scheduledPickupAt?: string;
+  claimedAt: string;
+  pickupOtp: string;
   otpVerified: boolean;
-  verifiedAt?: string; // ISO string when handoff confirmed
+  verifiedAt?: string;
 }
 
 export interface Donation {
   id: string;
-  code: string; // Short ops tracking code, e.g., FB-101
+  code: string;
   title: string;
   description: string;
   servings: number;
+  weightKg: number;
   quantityLabel: string;
   category: FoodCategory;
-  preparedAt: string; // ISO string
-  pickupArea: string; // Public general area
-  pickupAddress: string; // Revealed after claim
-  deadline: string; // ISO string
+  vegType: VegClassification;
+  allergens: string[];
+  storageReq: StorageRequirement;
+  preparedAt: string;
+  pickupWindowStart: string;
+  deadline: string;
+  pickupArea: string;
+  pickupAddress: string;
+  location: GeoPoint;
+  donorId?: string;
   donorName: string;
   donorType: string;
-  donorContact: string; // Kept private until claimed
+  donorContact: string;
+  donorVerification: VerificationStatus;
   safetyConfirmed: boolean;
   status: 'available' | 'claimed';
+  lifecycleStatus: LifecycleStatus;
+  lifecycleHistory: LifecycleEvent[];
   claim?: ClaimInfo;
-  createdAt: string; // ISO string
-  image: string; // Path under /images/...
+  aiAnalysis?: AIAnalysisResult;
+  createdAt: string;
+  image: string;
+  photoDataUrl?: string;
   isDemo: boolean;
+}
+
+export interface NgMatchResult {
+  ngo: UserProfile;
+  score: number; // 0..100
+  distanceKm: number;
+  estimatedDriveMins: number;
+  eligible: boolean;
+  reasons: string[];
+  warnings: string[];
+  breakdown: {
+    distance: number;
+    capacity: number;
+    dietary: number;
+    availability: number;
+    urgency: number;
+  };
+}
+
+export interface RouteStop {
+  donation: Donation;
+  order: number;
+  distanceFromPrevKm: number;
+  cumulativeKm: number;
+  etaMinutes: number;
+  urgencyScore: number;
+  meetsDeadline: boolean;
+}
+
+export interface RoutePlan {
+  ngo: UserProfile;
+  stops: RouteStop[];
+  totalDistanceKm: number;
+  unoptimizedDistanceKm: number;
+  savedDistanceKm: number;
+  totalEtaMinutes: number;
+  savedMinutes: number;
+  orderedPoints: Array<{ label: string; kind: 'start' | 'pickup' | 'destination'; lat: number; lng: number; code?: string; urgent?: boolean }>;
+  isSimulated: true;
+  disclaimer: string;
+}
+
+export interface RatingItem {
+  id: string;
+  donationId: string;
+  donationCode: string;
+  fromName: string;
+  fromRole: UserRole;
+  toOrgId?: string;
+  toOrgName: string;
+  score: number;
+  comment: string;
+  createdAt: string;
+}
+
+export interface ComplaintItem {
+  id: string;
+  donationId?: string;
+  donationCode?: string;
+  reporterName: string;
+  reporterRole: UserRole;
+  targetOrgName: string;
+  reason: string;
+  details: string;
+  status: 'open' | 'investigating' | 'resolved' | 'dismissed';
+  adminNote?: string;
+  createdAt: string;
 }
 
 export interface ActivityEvent {
   id: string;
-  type: 'posted' | 'claimed' | 'verified';
-  donationId: string;
+  type: 'posted' | 'claimed' | 'verified' | 'status' | 'complaint' | 'rating' | 'verification';
+  donationId?: string;
   title: string;
   actor: string;
-  servings: number;
+  servings?: number;
   timestamp: string;
 }
 
 export interface NotificationItem {
   id: string;
-  category: 'claims' | 'posts' | 'system';
-  level: 'success' | 'warning' | 'info';
+  audience: 'all' | UserRole;
+  category: 'claims' | 'posts' | 'urgent' | 'lifecycle' | 'system' | 'trust';
+  level: 'success' | 'warning' | 'info' | 'danger';
   title: string;
   message: string;
   donationId?: string;
@@ -62,20 +221,33 @@ export type AppPage =
   | { name: 'find' }
   | { name: 'donate' }
   | { name: 'impact' }
+  | { name: 'routes' }
+  | { name: 'donor-dashboard' }
+  | { name: 'ngo-dashboard' }
+  | { name: 'admin-dashboard' }
+  | { name: 'auth' }
   | { name: 'detail'; id: string };
 
 export interface NewDonationInput {
   title: string;
   description: string;
   servings: number;
+  weightKg: number;
   quantityLabel: string;
   category: FoodCategory;
+  vegType: VegClassification;
+  allergens: string[];
+  storageReq: StorageRequirement;
   preparedAt: string;
+  pickupWindowStart: string;
+  deadline: string;
   pickupArea: string;
   pickupAddress: string;
-  deadline: string;
+  location: GeoPoint;
   donorName: string;
   donorType: string;
   donorContact: string;
   safetyConfirmed: boolean;
+  photoDataUrl?: string;
+  aiAnalysis?: AIAnalysisResult;
 }

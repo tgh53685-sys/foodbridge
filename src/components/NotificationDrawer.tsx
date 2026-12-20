@@ -7,6 +7,7 @@ import {
   IconCheckCircle,
   IconClose,
   IconKey,
+  IconShield,
 } from './Icons';
 
 interface NotificationDrawerProps {
@@ -18,7 +19,7 @@ interface NotificationDrawerProps {
   onSelectDonation: (donationId: string) => void;
 }
 
-type LogFilter = 'all' | 'claims' | 'posts' | 'system';
+type LogFilter = 'all' | 'urgent' | 'claims' | 'posts' | 'trust';
 
 export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
   open,
@@ -44,6 +45,8 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
   const filtered =
     filter === 'all'
       ? notifications
+      : filter === 'claims'
+      ? notifications.filter((n) => n.category === 'claims' || n.category === 'lifecycle')
       : notifications.filter((n) => n.category === filter);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
@@ -62,22 +65,12 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
         <div className="notif-drawer-header">
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-              <span className="ops-live-tag">
-                <span className="ops-live-dot" />
-                Live Log · Demo
-              </span>
-              {unreadCount > 0 && (
-                <span className="mono-badge">{unreadCount} unread</span>
-              )}
+              <span className="ops-live-tag"><span className="ops-live-dot" />Live Log · Demo</span>
+              {unreadCount > 0 && <span className="mono-badge">{unreadCount} unread</span>}
             </div>
             <h2 id="notif-drawer-title">Notification log</h2>
           </div>
-          <button
-            type="button"
-            className="modal-close-btn"
-            onClick={onClose}
-            aria-label="Close notification log"
-          >
+          <button type="button" className="modal-close-btn" onClick={onClose} aria-label="Close notification log">
             <IconClose size={18} />
           </button>
         </div>
@@ -86,9 +79,10 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
           <div className="chip-bar" role="group" aria-label="Filter notifications">
             {([
               ['all', 'All'],
+              ['urgent', 'Urgent'],
               ['claims', 'Claims & OTP'],
-              ['posts', 'New posts'],
-              ['system', 'System'],
+              ['posts', 'Posts'],
+              ['trust', 'Trust'],
             ] as const).map(([key, label]) => (
               <button
                 key={key}
@@ -102,20 +96,10 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
           </div>
 
           <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm"
-              onClick={onMarkAllRead}
-              disabled={unreadCount === 0}
-            >
+            <button type="button" className="btn btn--ghost btn--sm" onClick={onMarkAllRead} disabled={unreadCount === 0}>
               Mark all read
             </button>
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm"
-              onClick={onClearLog}
-              disabled={notifications.length === 0}
-            >
+            <button type="button" className="btn btn--ghost btn--sm" onClick={onClearLog} disabled={notifications.length === 0}>
               Clear log
             </button>
           </div>
@@ -125,26 +109,26 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
           {filtered.length === 0 ? (
             <div className="notif-empty">
               <IconActivity size={24} />
-              <p>No log entries in this filter yet.</p>
+              <p>No alerts in this filter yet.</p>
             </div>
           ) : (
             filtered.map((item) => {
               const IconComp =
-                item.category === 'claims'
+                item.category === 'trust'
+                  ? IconShield
+                  : item.category === 'claims'
                   ? item.level === 'warning'
                     ? IconKey
                     : IconCheckCircle
-                  : item.level === 'warning'
+                  : item.level === 'warning' || item.level === 'danger'
                   ? IconAlert
                   : IconActivity;
 
+              const iconTone = item.level === 'danger' ? 'warning' : item.level;
               const clickable = Boolean(item.donationId);
               const content = (
                 <>
-                  <span
-                    className={`notif-icon notif-icon--${item.level}`}
-                    aria-hidden="true"
-                  >
+                  <span className={`notif-icon notif-icon--${iconTone}`} aria-hidden="true">
                     <IconComp size={16} />
                   </span>
                   <div className="notif-body">
@@ -153,14 +137,12 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                         {!item.read && <span className="unread-dot" aria-label="Unread" />}
                         {item.title}
                       </span>
-                      <span className="notif-time">
-                        {formatClockTime(item.timestamp)}
-                      </span>
+                      <span className="notif-time">{formatClockTime(item.timestamp)}</span>
                     </div>
                     <p className="notif-msg">{item.message}</p>
                     <span className="notif-meta">
                       {formatRelativeTime(item.timestamp)}
-                      {clickable ? ' · View listing →' : ''}
+                      {clickable ? ' · Inspect →' : ''}
                     </span>
                   </div>
                 </>
@@ -170,9 +152,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                 <button
                   key={item.id}
                   type="button"
-                  className={`notif-item notif-item--clickable ${
-                    item.read ? '' : 'notif-item--unread'
-                  }`}
+                  className={`notif-item notif-item--clickable ${item.read ? '' : 'notif-item--unread'}`}
                   onClick={() => {
                     onSelectDonation(item.donationId!);
                     onClose();
@@ -181,10 +161,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                   {content}
                 </button>
               ) : (
-                <div
-                  key={item.id}
-                  className={`notif-item ${item.read ? '' : 'notif-item--unread'}`}
-                >
+                <div key={item.id} className={`notif-item ${item.read ? '' : 'notif-item--unread'}`}>
                   {content}
                 </div>
               );
@@ -193,8 +170,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
         </div>
 
         <div className="notif-drawer-footer">
-          Simulated dispatch &amp; SMS alerts stored locally in your browser. No
-          real messages are sent.
+          Simulated dispatch, urgent alerts &amp; SMS logs. No external SMS/emails are sent.
         </div>
       </aside>
     </div>

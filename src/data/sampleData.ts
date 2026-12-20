@@ -1,8 +1,11 @@
 import type {
   ActivityEvent,
+  ComplaintItem,
   Donation,
   FoodCategory,
   NotificationItem,
+  RatingItem,
+  UserProfile,
 } from '../types';
 
 const HOUR = 60 * 60 * 1000;
@@ -12,329 +15,371 @@ export function generatePickupOtp(): string {
   return String(Math.floor(100000 + Math.random() * 900000));
 }
 
+export function createSampleUsers(now = Date.now()): UserProfile[] {
+  const iso = (offsetMs: number) => new Date(now + offsetMs).toISOString();
+  return [
+    {
+      id: 'u-donor-1', email: 'donor@foodbridge.demo', role: 'donor',
+      name: 'Aarav Mehta', orgName: 'TechFest Hospitality & Canteen', orgType: 'College event',
+      phone: '+91 98200 11204 (demo)', area: 'North Campus — Student Union',
+      address: 'Student Union Hall, East Service Gate, Bay 2',
+      location: { lat: 12.9912, lng: 77.5946 },
+      verificationStatus: 'verified', verificationNote: 'Campus reference checked (demo)',
+      capacityKg: 0, requiredQuantityKg: 0, dietaryPrefs: [], pickupAvailable: true,
+      maxDistanceKm: 10, ratingAvg: 4.8, ratingCount: 12, suspended: false,
+      createdAt: iso(-30 * 24 * HOUR), isDemo: true,
+    },
+    {
+      id: 'u-donor-2', email: 'bakery@foodbridge.demo', role: 'donor',
+      name: 'Neha Kulkarni', orgName: 'Green Oven Bakery', orgType: 'Local bakery',
+      phone: '+91 98102 33210 (demo)', area: 'Indiranagar — 12th Main',
+      address: '14 Market Street, Rear pickup door',
+      location: { lat: 12.9719, lng: 77.6412 },
+      verificationStatus: 'verified', verificationNote: 'Registered local bakery (demo)',
+      capacityKg: 0, requiredQuantityKg: 0, dietaryPrefs: [], pickupAvailable: true,
+      maxDistanceKm: 10, ratingAvg: 4.9, ratingCount: 9, suspended: false,
+      createdAt: iso(-22 * 24 * HOUR), isDemo: true,
+    },
+    {
+      id: 'u-donor-3', email: 'bistro@foodbridge.demo', role: 'donor',
+      name: 'Priya Nair', orgName: 'Oakwood Bistro', orgType: 'Restaurant',
+      phone: '+91 99001 54820 (demo)', area: 'MG Road — Central',
+      address: '42 MG Road, Reception Pickup Counter',
+      location: { lat: 12.9756, lng: 77.6066 },
+      verificationStatus: 'pending', verificationNote: 'Awaiting FSSAI review (demo)',
+      capacityKg: 0, requiredQuantityKg: 0, dietaryPrefs: [], pickupAvailable: true,
+      maxDistanceKm: 10, ratingAvg: 4.5, ratingCount: 4, suspended: false,
+      createdAt: iso(-10 * 24 * HOUR), isDemo: true,
+    },
+    {
+      id: 'u-ngo-1', email: 'ngo@foodbridge.demo', role: 'ngo',
+      name: 'Maya Deshmukh', orgName: 'Community Plate NGO', orgType: 'Registered NGO',
+      phone: '+91 98111 40922 (demo)', area: 'Koramangala — 4th Block',
+      address: '18, 4th Block Community Center, Koramangala',
+      location: { lat: 12.9352, lng: 77.6245 },
+      verificationStatus: 'verified', verificationNote: 'NGO Darpan ID verified (demo)',
+      capacityKg: 85, requiredQuantityKg: 45,
+      dietaryPrefs: ['vegetarian', 'vegan', 'bakery', 'meat'],
+      pickupAvailable: true, maxDistanceKm: 12, ratingAvg: 4.9, ratingCount: 18,
+      suspended: false, createdAt: iso(-40 * 24 * HOUR), isDemo: true,
+    },
+    {
+      id: 'u-ngo-2', email: 'harbor@foodbridge.demo', role: 'ngo',
+      name: 'Vikram Rao', orgName: 'Harbor Hope Shelter', orgType: 'Night shelter',
+      phone: '+91 98451 90821 (demo)', area: 'Jayanagar — East End',
+      address: '29 East End Road, Shelter Courtyard',
+      location: { lat: 12.9279, lng: 77.5937 },
+      verificationStatus: 'verified', verificationNote: 'Municipal shelter verified (demo)',
+      capacityKg: 55, requiredQuantityKg: 30,
+      dietaryPrefs: ['vegetarian', 'vegan', 'bakery'],
+      pickupAvailable: true, maxDistanceKm: 9, ratingAvg: 4.7, ratingCount: 11,
+      suspended: false, createdAt: iso(-35 * 24 * HOUR), isDemo: true,
+    },
+    {
+      id: 'u-ngo-3', email: 'asha@foodbridge.demo', role: 'ngo',
+      name: 'Kavya Reddy', orgName: 'Asha Meals Trust', orgType: 'Student volunteer NGO',
+      phone: '+91 97390 22014 (demo)', area: 'Malleshwaram — 8th Cross',
+      address: '7th Cross Youth Hall, Malleshwaram',
+      location: { lat: 13.0031, lng: 77.5643 },
+      verificationStatus: 'pending', verificationNote: 'Trust certificate pending admin approval',
+      capacityKg: 40, requiredQuantityKg: 22,
+      dietaryPrefs: ['vegetarian', 'vegan', 'bakery'],
+      pickupAvailable: true, maxDistanceKm: 10, ratingAvg: 4.6, ratingCount: 3,
+      suspended: false, createdAt: iso(-5 * 24 * HOUR), isDemo: true,
+    },
+    {
+      id: 'u-ngo-4', email: 'citycare@foodbridge.demo', role: 'ngo',
+      name: 'Farhan Siddiqui', orgName: 'CityCare Soup Circle', orgType: 'Community kitchen',
+      phone: '+91 96112 71005 (demo)', area: 'HSR Layout — Sector 2',
+      address: 'Sector 2 Park Annex, HSR Layout',
+      location: { lat: 12.9121, lng: 77.6446 },
+      verificationStatus: 'unverified', verificationNote: 'Documents not uploaded yet',
+      capacityKg: 28, requiredQuantityKg: 18,
+      dietaryPrefs: ['vegetarian', 'meat', 'bakery'],
+      pickupAvailable: false, maxDistanceKm: 7, ratingAvg: 0, ratingCount: 0,
+      suspended: false, createdAt: iso(-2 * 24 * HOUR), isDemo: true,
+    },
+    {
+      id: 'u-admin-1', email: 'admin@foodbridge.demo', role: 'admin',
+      name: 'Riya Menon', orgName: 'FoodBridge Ops Desk', orgType: 'Platform Admin',
+      phone: '+91 90000 00001 (demo)', area: 'Central Command',
+      address: 'FoodBridge Verification Hub',
+      location: { lat: 12.9716, lng: 77.5946 },
+      verificationStatus: 'verified', verificationNote: 'Internal administrator',
+      capacityKg: 0, requiredQuantityKg: 0, dietaryPrefs: [],
+      pickupAvailable: true, maxDistanceKm: 20, ratingAvg: 5, ratingCount: 1,
+      suspended: false, createdAt: iso(-60 * 24 * HOUR), isDemo: true,
+    },
+  ];
+}
+
 export function createSampleDonations(now = Date.now()): Donation[] {
   const iso = (offsetMs: number) => new Date(now + offsetMs).toISOString();
 
   return [
     {
-      id: 'fb-demo-101',
-      code: 'FB-101',
+      id: 'fb-demo-101', code: 'FB-101', donorId: 'u-donor-1',
       title: 'Campus Tech Fest Veg Biryani Trays',
-      description:
-        'Freshly prepared aromatic vegetable biryani with cucumber raita and roasted spiced carrots from our afternoon student symposium. Stored in sealed food-grade catering trays.',
-      servings: 60,
-      quantityLabel: '3 large insulated trays (~18 kg)',
-      category: 'vegetarian',
-      preparedAt: iso(-90 * MIN),
-      pickupArea: 'North Campus — Student Union',
-      pickupAddress: 'Student Union Hall, East Service Gate, Bay 2, North Campus',
-      deadline: iso(3.5 * HOUR),
-      donorName: 'TechFest Hospitality Team',
-      donorType: 'College event',
-      donorContact: 'Aarav Mehta · +91 98200 11204 (demo)',
-      safetyConfirmed: true,
-      status: 'available',
-      createdAt: iso(-45 * MIN),
-      image: '/images/vegetarian.jpg',
-      isDemo: true,
+      description: 'Aromatic vegetable biryani with cucumber raita and roasted spiced carrots from our student symposium. Stored in sealed food-grade catering trays.',
+      servings: 60, weightKg: 24.5, quantityLabel: '3 large insulated trays (~24.5 kg)',
+      category: 'vegetarian', vegType: 'veg', allergens: ['Dairy', 'Cashews'],
+      storageReq: 'hot_holding', preparedAt: iso(-80 * MIN), pickupWindowStart: iso(-40 * MIN),
+      deadline: iso(190 * MIN), pickupArea: 'North Campus — Student Union',
+      pickupAddress: 'Student Union Hall, East Service Gate, Bay 2',
+      location: { lat: 12.9912, lng: 77.5946 },
+      donorName: 'TechFest Hospitality & Canteen', donorType: 'College event',
+      donorContact: 'Aarav Mehta · +91 98200 11204 (demo)', donorVerification: 'verified',
+      safetyConfirmed: true, status: 'available', lifecycleStatus: 'ngo_notified',
+      lifecycleHistory: [
+        { step: 'listed', label: 'Food listed', actor: 'TechFest Hospitality & Canteen', note: 'Posted 60 servings (~24.5 kg).', timestamp: iso(-45 * MIN) },
+        { step: 'ngo_notified', label: 'NGO notified', actor: 'Smart Matcher', note: 'Matched & notified nearby verified NGOs.', timestamp: iso(-42 * MIN) },
+      ],
+      createdAt: iso(-45 * MIN), image: '/images/vegetarian.jpg', isDemo: true,
     },
     {
-      id: 'fb-demo-102',
-      code: 'FB-102',
+      id: 'fb-demo-102', code: 'FB-102', donorId: 'u-donor-2',
       title: 'Warm Sourdough Loaves & Croissants',
-      description:
-        'End-of-day artisan bakery surplus packed cleanly in parchment-lined kraft boxes: 12 crusty sourdough loaves, 20 butter croissants, and 12 oat-banana muffins.',
-      servings: 38,
-      quantityLabel: '4 kraft donation boxes',
-      category: 'bakery',
-      preparedAt: iso(-3 * HOUR),
-      pickupArea: 'Market Street — Riverside',
+      description: 'End-of-day artisan bakery surplus packed cleanly in parchment-lined kraft boxes: 12 sourdough loaves, 20 croissants, and 12 oat muffins.',
+      servings: 38, weightKg: 12.8, quantityLabel: '4 kraft donation boxes (~12.8 kg)',
+      category: 'bakery', vegType: 'veg', allergens: ['Gluten', 'Dairy', 'Eggs'],
+      storageReq: 'ambient_cool', preparedAt: iso(-3 * HOUR), pickupWindowStart: iso(-60 * MIN),
+      deadline: iso(5 * HOUR), pickupArea: 'Indiranagar — 12th Main',
       pickupAddress: 'Green Oven Bakery, 14 Market Street (Rear pickup door)',
-      deadline: iso(5 * HOUR),
-      donorName: 'Green Oven Bakery',
-      donorType: 'Local bakery',
-      donorContact: 'Neha Kulkarni · hello@greenoven-demo.example (demo)',
-      safetyConfirmed: true,
-      status: 'available',
-      createdAt: iso(-70 * MIN),
-      image: '/images/bakery.jpg',
-      isDemo: true,
+      location: { lat: 12.9719, lng: 77.6412 },
+      donorName: 'Green Oven Bakery', donorType: 'Local bakery',
+      donorContact: 'Neha Kulkarni · +91 98102 33210 (demo)', donorVerification: 'verified',
+      safetyConfirmed: true, status: 'available', lifecycleStatus: 'listed',
+      lifecycleHistory: [
+        { step: 'listed', label: 'Food listed', actor: 'Green Oven Bakery', note: '4 kraft boxes ready for pickup.', timestamp: iso(-70 * MIN) },
+      ],
+      createdAt: iso(-70 * MIN), image: '/images/bakery.jpg', isDemo: true,
     },
     {
-      id: 'fb-demo-103',
-      code: 'FB-103',
+      id: 'fb-demo-103', code: 'FB-103', donorId: 'u-donor-1',
       title: 'Chickpea Curry & Greens Meal Bowls',
-      description:
-        'Plant-based protein bowls with spiced chickpeas, steamed broccoli, cherry tomatoes, and lemon-herb dressing. Individually packed in compostable containers.',
-      servings: 45,
-      quantityLabel: '45 sealed single-meal bowls',
-      category: 'vegan',
-      preparedAt: iso(-75 * MIN),
-      pickupArea: 'Faculty Commons — Block C',
-      pickupAddress: 'Block C Dining Terrace, Loading Desk, Ground Floor',
-      deadline: iso(2.5 * HOUR),
-      donorName: 'Leaf & Ladle Canteen',
-      donorType: 'College canteen',
-      donorContact: 'Rohan Iyer · +91 98450 33019 (demo)',
-      safetyConfirmed: true,
-      status: 'available',
-      createdAt: iso(-35 * MIN),
-      image: '/images/vegan.jpg',
-      isDemo: true,
+      description: 'Plant-based protein bowls with spiced chickpeas, broccoli, cherry tomatoes, and lemon-herb dressing in compostable containers.',
+      servings: 45, weightKg: 17.5, quantityLabel: '45 sealed meal bowls (~17.5 kg)',
+      category: 'vegan', vegType: 'vegan', allergens: ['Sesame'],
+      storageReq: 'refrigerated', preparedAt: iso(-65 * MIN), pickupWindowStart: iso(-25 * MIN),
+      deadline: iso(115 * MIN), pickupArea: 'Faculty Commons — Block C',
+      pickupAddress: 'Block C Dining Terrace, Loading Desk',
+      location: { lat: 12.9562, lng: 77.6118 },
+      donorName: 'Leaf & Ladle Canteen', donorType: 'College canteen',
+      donorContact: 'Rohan Iyer · +91 98450 33019 (demo)', donorVerification: 'verified',
+      safetyConfirmed: true, status: 'available', lifecycleStatus: 'ngo_notified',
+      lifecycleHistory: [
+        { step: 'listed', label: 'Food listed', actor: 'Leaf & Ladle Canteen', note: 'Individually sealed vegan bowls.', timestamp: iso(-35 * MIN) },
+        { step: 'ngo_notified', label: 'NGO notified', actor: 'Urgent Priority Engine', note: 'Flagged urgent (< 2h window) and alerted nearest NGOs.', timestamp: iso(-32 * MIN) },
+      ],
+      createdAt: iso(-35 * MIN), image: '/images/vegan.jpg', isDemo: true,
     },
     {
-      id: 'fb-demo-104',
-      code: 'FB-104',
+      id: 'fb-demo-104', code: 'FB-104', donorId: 'u-donor-3',
       title: 'Grilled Chicken Wrap Platters',
-      description:
-        'Unused conference lunch platters containing whole-wheat grilled chicken wraps, roasted herb potato wedges, and sealed mustard dips. Kept chilled since lunch service.',
-      servings: 28,
-      quantityLabel: '28 half-cut wraps + 2 side boxes',
-      category: 'meat',
-      preparedAt: iso(-2 * HOUR),
-      pickupArea: 'Oakwood District — MG Road',
+      description: 'Unused conference lunch platters containing whole-wheat grilled chicken wraps, potato wedges, and sealed mustard dips. Kept chilled.',
+      servings: 28, weightKg: 10.6, quantityLabel: '28 wraps + 2 side boxes (~10.6 kg)',
+      category: 'meat', vegType: 'non-veg', allergens: ['Gluten', 'Mustard'],
+      storageReq: 'refrigerated', preparedAt: iso(-2 * HOUR), pickupWindowStart: iso(-30 * MIN),
+      deadline: iso(88 * MIN), pickupArea: 'MG Road — Central',
       pickupAddress: 'Oakwood Bistro, 42 MG Road, Reception Pickup Counter',
-      deadline: iso(1.8 * HOUR),
-      donorName: 'Oakwood Bistro',
-      donorType: 'Restaurant',
-      donorContact: 'Priya Nair · +91 99001 54820 (demo)',
-      safetyConfirmed: true,
-      status: 'available',
-      createdAt: iso(-55 * MIN),
-      image: '/images/meat.jpg',
-      isDemo: true,
+      location: { lat: 12.9756, lng: 77.6066 },
+      donorName: 'Oakwood Bistro', donorType: 'Restaurant',
+      donorContact: 'Priya Nair · +91 99001 54820 (demo)', donorVerification: 'pending',
+      safetyConfirmed: true, status: 'available', lifecycleStatus: 'ngo_notified',
+      lifecycleHistory: [
+        { step: 'listed', label: 'Food listed', actor: 'Oakwood Bistro', note: 'Chilled non-veg platters awaiting quick pickup.', timestamp: iso(-55 * MIN) },
+        { step: 'ngo_notified', label: 'NGO notified', actor: 'Urgent Priority Engine', note: 'Matched only to NGOs accepting non-veg items.', timestamp: iso(-52 * MIN) },
+      ],
+      createdAt: iso(-55 * MIN), image: '/images/meat.jpg', isDemo: true,
     },
     {
-      id: 'fb-demo-105',
-      code: 'FB-105',
+      id: 'fb-demo-105', code: 'FB-105', donorId: 'u-donor-1',
       title: 'Fresh Fruit Cups & Oat Muffins',
-      description:
-        'Crisp cut apples, orange halves, green grapes, sealed mixed-fruit cups, and lightly sweetened oat muffins left over from the morning workshop welcome table.',
-      servings: 40,
-      quantityLabel: '2 ventilated produce crates',
-      category: 'vegan',
-      preparedAt: iso(-2.5 * HOUR),
-      pickupArea: 'Botanical Pavilion — South Wing',
-      pickupAddress: 'Botanical Pavilion Cafe, South Wing Courtyard Desk',
-      deadline: iso(6 * HOUR),
-      donorName: 'Civic Design Workshop',
-      donorType: 'Event organizer',
-      donorContact: 'Kabir Sharma · events@civicworkshop-demo.example (demo)',
-      safetyConfirmed: true,
-      status: 'available',
-      createdAt: iso(-100 * MIN),
-      image: '/images/fruit_box.jpg',
-      isDemo: true,
+      description: 'Crisp cut apples, orange halves, green grapes, sealed mixed-fruit cups, and lightly sweetened oat muffins from morning welcome table.',
+      servings: 40, weightKg: 14.0, quantityLabel: '2 ventilated produce crates (~14 kg)',
+      category: 'vegan', vegType: 'vegan', allergens: ['Gluten'],
+      storageReq: 'ambient_cool', preparedAt: iso(-130 * MIN), pickupWindowStart: iso(-45 * MIN),
+      deadline: iso(6 * HOUR), pickupArea: 'Jayanagar — Botanical Pavilion',
+      pickupAddress: 'Botanical Pavilion Cafe, Courtyard Desk',
+      location: { lat: 12.9416, lng: 77.5844 },
+      donorName: 'Civic Design Workshop', donorType: 'Event organizer',
+      donorContact: 'Kabir Sharma · +91 98220 44108 (demo)', donorVerification: 'verified',
+      safetyConfirmed: true, status: 'available', lifecycleStatus: 'listed',
+      lifecycleHistory: [
+        { step: 'listed', label: 'Food listed', actor: 'Civic Design Workshop', note: 'Produce crates packed separately from muffins.', timestamp: iso(-100 * MIN) },
+      ],
+      createdAt: iso(-100 * MIN), image: '/images/fruit_box.jpg', isDemo: true,
     },
     {
-      id: 'fb-demo-106',
-      code: 'FB-106',
+      id: 'fb-demo-106', code: 'FB-106', donorId: 'u-donor-1',
       title: 'Pumpkin Soup & Soft Dinner Rolls',
-      description:
-        'Warm spiced roasted pumpkin vegetable soup in insulated deep containers paired with freshly baked dinner rolls from tonight’s faculty reception.',
-      servings: 32,
-      quantityLabel: '2 insulated urns + 32 dinner rolls',
-      category: 'vegetarian',
-      preparedAt: iso(-4 * HOUR),
-      pickupArea: 'Central Hostel — Mess Annex',
-      pickupAddress: 'Central Hostel Mess Annex, Warden Office Entry',
-      deadline: iso(4 * HOUR),
-      donorName: 'Central Hostel Kitchen',
-      donorType: 'College canteen',
-      donorContact: 'Suresh Pillai · +91 97400 88211 (demo)',
-      safetyConfirmed: true,
-      status: 'claimed',
+      description: 'Warm spiced roasted pumpkin vegetable soup in insulated containers paired with soft dinner rolls from tonight’s faculty reception.',
+      servings: 32, weightKg: 13.4, quantityLabel: '2 insulated urns + 32 rolls (~13.4 kg)',
+      category: 'vegetarian', vegType: 'veg', allergens: ['Gluten', 'Dairy'],
+      storageReq: 'hot_holding', preparedAt: iso(-4 * HOUR), pickupWindowStart: iso(-2 * HOUR),
+      deadline: iso(4 * HOUR), pickupArea: 'Koramangala — Mess Annex',
+      pickupAddress: 'Central Hostel Mess Annex, Warden Entry',
+      location: { lat: 12.9438, lng: 77.6215 },
+      donorName: 'Central Hostel Kitchen', donorType: 'College canteen',
+      donorContact: 'Suresh Pillai · +91 97400 88211 (demo)', donorVerification: 'verified',
+      safetyConfirmed: true, status: 'claimed', lifecycleStatus: 'pickup_assigned',
+      lifecycleHistory: [
+        { step: 'listed', label: 'Food listed', actor: 'Central Hostel Kitchen', note: 'Hot holding urns prepared.', timestamp: iso(-150 * MIN) },
+        { step: 'ngo_notified', label: 'NGO notified', actor: 'Smart Matcher', note: 'High match with Community Plate NGO (~1.0 km away).', timestamp: iso(-145 * MIN) },
+        { step: 'accepted', label: 'Donation accepted', actor: 'Community Plate NGO', note: 'Claimed for evening meal distribution.', timestamp: iso(-30 * MIN) },
+        { step: 'pickup_assigned', label: 'Pickup assigned', actor: 'Maya Deshmukh', note: 'Runner Arjun assigned (demo). Pickup OTP issued.', timestamp: iso(-24 * MIN) },
+      ],
       claim: {
-        organizationName: 'Community Plate NGO',
-        contactPerson: 'Maya Deshmukh',
-        contactDetails: '+91 98111 40922 (demo)',
-        pickupNote: 'Volunteer van arriving in 25 minutes with insulated carriers.',
-        claimedAt: iso(-30 * MIN),
-        pickupOtp: '482910',
-        otpVerified: false,
+        ngoId: 'u-ngo-1', organizationName: 'Community Plate NGO',
+        contactPerson: 'Maya Deshmukh', contactDetails: '+91 98111 40922 (demo)',
+        pickupNote: 'Volunteer van arriving in 20 minutes with insulated carriers.',
+        pickupPartnerName: 'Arjun — Campus Runner (demo)',
+        pickupPartnerPhone: '+91 98800 55411 (demo)',
+        scheduledPickupAt: iso(20 * MIN),
+        claimedAt: iso(-30 * MIN), pickupOtp: '482910', otpVerified: false,
       },
-      createdAt: iso(-150 * MIN),
-      image: '/images/soup_rolls.jpg',
-      isDemo: true,
+      createdAt: iso(-150 * MIN), image: '/images/soup_rolls.jpg', isDemo: true,
     },
     {
-      id: 'fb-demo-107',
-      code: 'FB-107',
+      id: 'fb-demo-107', code: 'FB-107', donorId: 'u-donor-1',
       title: 'Spiced Rice & Roasted Veg Boxes',
-      description:
-        'Fifty freshly packed vegetarian meal boxes prepared for an evening seminar that ended with lower attendance than expected. Well sealed and ready for evening distribution.',
-      servings: 50,
-      quantityLabel: '50 boxed meals (~14 kg)',
-      category: 'vegetarian',
-      preparedAt: iso(-5 * HOUR),
-      pickupArea: 'Innovation Auditorium — West Gate',
-      pickupAddress: 'Innovation Auditorium, West Logistics Gate, Room 102',
-      deadline: iso(2 * HOUR),
-      donorName: 'Campus Seminar Committee',
-      donorType: 'College event',
-      donorContact: 'Diya Banerjee · +91 96200 77341 (demo)',
-      safetyConfirmed: true,
-      status: 'claimed',
+      description: 'Fifty freshly packed vegetarian meal boxes prepared for an evening seminar. Verified and delivered to Harbor Hope Shelter.',
+      servings: 50, weightKg: 21.0, quantityLabel: '50 boxed meals (~21 kg)',
+      category: 'vegetarian', vegType: 'veg', allergens: ['Dairy'],
+      storageReq: 'hot_holding', preparedAt: iso(-6 * HOUR), pickupWindowStart: iso(-4 * HOUR),
+      deadline: iso(2 * HOUR), pickupArea: 'Jayanagar — Innovation Auditorium',
+      pickupAddress: 'Innovation Auditorium, West Logistics Gate',
+      location: { lat: 12.9312, lng: 77.5902 },
+      donorName: 'Campus Seminar Committee', donorType: 'College event',
+      donorContact: 'Diya Banerjee · +91 96200 77341 (demo)', donorVerification: 'verified',
+      safetyConfirmed: true, status: 'claimed', lifecycleStatus: 'completed',
+      lifecycleHistory: [
+        { step: 'listed', label: 'Food listed', actor: 'Campus Seminar Committee', note: '50 boxed meals sealed.', timestamp: iso(-240 * MIN) },
+        { step: 'ngo_notified', label: 'NGO notified', actor: 'Smart Matcher', note: 'Matched with Harbor Hope Shelter.', timestamp: iso(-230 * MIN) },
+        { step: 'accepted', label: 'Donation accepted', actor: 'Harbor Hope Shelter', note: 'Accepted for family dinner.', timestamp: iso(-175 * MIN) },
+        { step: 'pickup_assigned', label: 'Pickup assigned', actor: 'Vikram Rao', note: 'Shelter van dispatched.', timestamp: iso(-160 * MIN) },
+        { step: 'picked_up', label: 'Food picked up', actor: 'Vikram Rao', note: 'OTP 739154 verified on handoff.', timestamp: iso(-110 * MIN) },
+        { step: 'delivered', label: 'Food delivered', actor: 'Harbor Hope Shelter', note: 'Arrived warm and intact.', timestamp: iso(-72 * MIN) },
+        { step: 'completed', label: 'Donation completed', actor: 'Harbor Hope Shelter', note: '50 meals logged & rated.', timestamp: iso(-64 * MIN) },
+      ],
       claim: {
-        organizationName: 'Harbor Hope Shelter',
-        contactPerson: 'Vikram Rao',
-        contactDetails: 'coord@harborhope-demo.example (demo)',
-        pickupNote: 'Picked up for tonight’s family dinner service.',
-        claimedAt: iso(-95 * MIN),
-        pickupOtp: '739154',
-        otpVerified: true,
-        verifiedAt: iso(-64 * MIN),
+        ngoId: 'u-ngo-2', organizationName: 'Harbor Hope Shelter',
+        contactPerson: 'Vikram Rao', contactDetails: '+91 98451 90821 (demo)',
+        pickupNote: 'Completed for tonight’s family dinner service.',
+        pickupPartnerName: 'Ramesh — Shelter Van (demo)',
+        claimedAt: iso(-175 * MIN), pickupOtp: '739154', otpVerified: true, verifiedAt: iso(-110 * MIN),
       },
-      createdAt: iso(-210 * MIN),
-      image: '/images/vegetarian.jpg',
-      isDemo: true,
+      createdAt: iso(-240 * MIN), image: '/images/vegetarian.jpg', isDemo: true,
     },
     {
-      id: 'fb-demo-108',
-      code: 'FB-108',
+      id: 'fb-demo-108', code: 'FB-108', donorId: 'u-donor-2',
       title: 'Morning Bakery Buns & Tea Cakes',
-      description:
-        'Leftover breakfast buns and sliced cardamom tea cakes from an earlier library coffee hour. Collection window has passed — shown here to demonstrate expired status handling.',
-      servings: 22,
-      quantityLabel: '2 small pastry trays',
-      category: 'bakery',
-      preparedAt: iso(-10 * HOUR),
-      pickupArea: 'Main Library — Atrium Cafe',
+      description: 'Leftover breakfast buns and sliced tea cakes. Distribution deadline has ended — automatically blocked from claiming.',
+      servings: 22, weightKg: 7.2, quantityLabel: '2 pastry trays (~7.2 kg)',
+      category: 'bakery', vegType: 'veg', allergens: ['Gluten', 'Dairy'],
+      storageReq: 'ambient_cool', preparedAt: iso(-10 * HOUR), pickupWindowStart: iso(-9 * HOUR),
+      deadline: iso(-60 * MIN), pickupArea: 'Main Library — Atrium Cafe',
       pickupAddress: 'Main Library Atrium Cafe, Counter 3',
-      deadline: iso(-90 * MIN),
-      donorName: 'Library Atrium Cafe',
-      donorType: 'Campus cafe',
-      donorContact: 'Ananya Verma · +91 95350 61209 (demo)',
-      safetyConfirmed: true,
-      status: 'available',
-      createdAt: iso(-9 * HOUR),
-      image: '/images/bakery.jpg',
-      isDemo: true,
+      location: { lat: 12.9821, lng: 77.5712 },
+      donorName: 'Library Atrium Cafe', donorType: 'Campus cafe',
+      donorContact: 'Ananya Verma · +91 95350 61209 (demo)', donorVerification: 'verified',
+      safetyConfirmed: true, status: 'available', lifecycleStatus: 'listed',
+      lifecycleHistory: [
+        { step: 'listed', label: 'Food listed', actor: 'Library Atrium Cafe', note: 'Safe pickup window has passed.', timestamp: iso(-9 * HOUR) },
+      ],
+      createdAt: iso(-9 * HOUR), image: '/images/bakery.jpg', isDemo: true,
     },
   ];
 }
 
 export function createSampleActivity(donations: Donation[]): ActivityEvent[] {
   const events: ActivityEvent[] = [];
-
   for (const d of donations) {
     events.push({
-      id: `act-post-${d.id}`,
-      type: 'posted',
-      donationId: d.id,
-      title: d.title,
-      actor: d.donorName,
-      servings: d.servings,
-      timestamp: d.createdAt,
+      id: `act-post-${d.id}`, type: 'posted', donationId: d.id,
+      title: d.title, actor: d.donorName, servings: d.servings, timestamp: d.createdAt,
     });
-    if (d.status === 'claimed' && d.claim) {
+    if (d.claim) {
       events.push({
-        id: `act-claim-${d.id}`,
-        type: 'claimed',
-        donationId: d.id,
-        title: d.title,
-        actor: d.claim.organizationName,
-        servings: d.servings,
-        timestamp: d.claim.claimedAt,
+        id: `act-claim-${d.id}`, type: 'claimed', donationId: d.id,
+        title: d.title, actor: d.claim.organizationName, servings: d.servings, timestamp: d.claim.claimedAt,
       });
       if (d.claim.otpVerified && d.claim.verifiedAt) {
         events.push({
-          id: `act-verify-${d.id}`,
-          type: 'verified',
-          donationId: d.id,
-          title: d.title,
-          actor: d.claim.organizationName,
-          servings: d.servings,
-          timestamp: d.claim.verifiedAt,
+          id: `act-ver-${d.id}`, type: 'verified', donationId: d.id,
+          title: d.title, actor: d.claim.organizationName, servings: d.servings, timestamp: d.claim.verifiedAt,
         });
       }
     }
   }
-
-  return events.sort(
-    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-  );
+  return events.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 }
 
-export function createSampleNotifications(
-  donations: Donation[],
-  now = Date.now()
-): NotificationItem[] {
+export function createSampleNotifications(now = Date.now()): NotificationItem[] {
   const iso = (offsetMs: number) => new Date(now + offsetMs).toISOString();
-  const find = (id: string) => donations.find((d) => d.id === id);
-  const d106 = find('fb-demo-106');
-  const d107 = find('fb-demo-107');
-
-  const items: NotificationItem[] = [
+  return [
     {
-      id: 'notif-sys-1',
-      category: 'system',
-      level: 'info',
-      title: 'Demo ops console ready',
-      message:
-        'Loaded 8 sample donations. SMS, push alerts, and pickup OTP verification run locally as demo simulations.',
-      timestamp: iso(-12 * MIN),
-      read: true,
+      id: 'n-104', audience: 'ngo', category: 'urgent', level: 'danger',
+      title: 'URGENT: Pickup closes in < 90m',
+      message: 'FB-104 (Grilled Chicken Wrap Platters, 10.6 kg) prioritized for nearby NGOs accepting non-veg items.',
+      donationId: 'fb-demo-104', timestamp: iso(-15 * MIN), read: false,
+    },
+    {
+      id: 'n-103', audience: 'ngo', category: 'urgent', level: 'warning',
+      title: 'Urgent vegan bowls nearby',
+      message: 'FB-103 (45 bowls, 17.5 kg) closes in under 2 hours at Faculty Commons.',
+      donationId: 'fb-demo-103', timestamp: iso(-22 * MIN), read: false,
+    },
+    {
+      id: 'n-106', audience: 'all', category: 'claims', level: 'warning',
+      title: 'Pickup OTP issued (pending)',
+      message: '[SIMULATED SMS] FB-106 claimed by Community Plate NGO. Verify 6-digit handoff OTP (482 910).',
+      donationId: 'fb-demo-106', timestamp: iso(-24 * MIN), read: false,
+    },
+    {
+      id: 'n-trust', audience: 'admin', category: 'trust', level: 'warning',
+      title: 'Verification review pending',
+      message: 'Asha Meals Trust (NGO) and Oakwood Bistro (Restaurant) await admin verification.',
+      timestamp: iso(-48 * MIN), read: false,
+    },
+    {
+      id: 'n-107', audience: 'all', category: 'lifecycle', level: 'success',
+      title: 'Donation completed',
+      message: 'FB-107 (50 meals, 21 kg) verified & delivered to Harbor Hope Shelter.',
+      donationId: 'fb-demo-107', timestamp: iso(-64 * MIN), read: true,
+    },
+    {
+      id: 'n-sys', audience: 'all', category: 'system', level: 'info',
+      title: 'AI Demo Platform ready',
+      message: 'Smart matching, Haversine + 2-opt routing, 7-stage lifecycle, and OTP verification active.',
+      timestamp: iso(-6 * MIN), read: true,
     },
   ];
+}
 
-  if (d106 && d106.claim) {
-    items.push({
-      id: 'notif-otp-106',
-      category: 'claims',
-      level: 'warning',
-      title: 'Pickup OTP issued (pending)',
-      message: `[SIMULATED SMS] ${d106.code} claimed by ${d106.claim.organizationName}. Awaiting 6-digit handoff OTP verification.`,
-      donationId: d106.id,
-      timestamp: d106.claim.claimedAt,
-      read: false,
-    });
-  }
+export function createSampleRatings(now = Date.now()): RatingItem[] {
+  return [
+    {
+      id: 'r-107', donationId: 'fb-demo-107', donationCode: 'FB-107',
+      fromName: 'Harbor Hope Shelter', fromRole: 'ngo',
+      toOrgId: 'u-donor-1', toOrgName: 'Campus Seminar Committee',
+      score: 5, comment: 'Cleanly sealed meal boxes, labeled prep time, and fast gate handoff.',
+      createdAt: new Date(now - 58 * MIN).toISOString(),
+    },
+  ];
+}
 
-  const d103 = find('fb-demo-103');
-  if (d103) {
-    items.push({
-      id: 'notif-post-103',
-      category: 'posts',
-      level: 'success',
-      title: 'New surplus posted',
-      message: `${d103.donorName} posted ${d103.code} (${d103.servings} vegan servings) at ${d103.pickupArea}.`,
-      donationId: d103.id,
-      timestamp: d103.createdAt,
-      read: false,
-    });
-  }
-
-  const d104 = find('fb-demo-104');
-  if (d104) {
-    items.push({
-      id: 'notif-urgent-104',
-      category: 'posts',
-      level: 'warning',
-      title: 'Urgent pickup window',
-      message: `${d104.code} (${d104.title}) closes in under 2 hours. Ready for immediate claim.`,
-      donationId: d104.id,
-      timestamp: iso(-22 * MIN),
-      read: false,
-    });
-  }
-
-  if (d107 && d107.claim?.verifiedAt) {
-    items.push({
-      id: 'notif-verify-107',
-      category: 'claims',
-      level: 'success',
-      title: 'Handoff OTP verified',
-      message: `${d107.code} pickup confirmed by ${d107.claim.organizationName}. ${d107.servings} servings logged as rescued (demo).`,
-      donationId: d107.id,
-      timestamp: d107.claim.verifiedAt,
-      read: true,
-    });
-  }
-
-  return items.sort(
-    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-  );
+export function createSampleComplaints(now = Date.now()): ComplaintItem[] {
+  return [
+    {
+      id: 'cmp-1', donationId: 'fb-demo-104', donationCode: 'FB-104',
+      reporterName: 'CityCare Soup Circle', reporterRole: 'ngo',
+      targetOrgName: 'Oakwood Bistro', reason: 'Pickup gate delay',
+      details: 'Demo sample report: volunteer waited 10 minutes at main reception instead of service counter.',
+      status: 'open', adminNote: 'Pending admin review during demo.',
+      createdAt: new Date(now - 3 * HOUR).toISOString(),
+    },
+  ];
 }
 
 export const CATEGORY_IMAGE_MAP: Record<FoodCategory, string> = {

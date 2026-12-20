@@ -1,134 +1,89 @@
-import type { ActivityEvent, Donation, NotificationItem } from '../types';
+import type {
+  ActivityEvent,
+  ComplaintItem,
+  Donation,
+  NotificationItem,
+  RatingItem,
+  UserProfile,
+} from '../types';
 import {
   createSampleActivity,
+  createSampleComplaints,
   createSampleDonations,
   createSampleNotifications,
+  createSampleRatings,
+  createSampleUsers,
 } from '../data/sampleData';
 
-const STORAGE_KEY_DONATIONS = 'foodbridge_demo_donations_v2';
-const STORAGE_KEY_ACTIVITY = 'foodbridge_demo_activity_v2';
-const STORAGE_KEY_NOTIFICATIONS = 'foodbridge_demo_notifications_v2';
+const KEY = 'foodbridge_platform_v3';
 
-export interface LoadResult {
+export interface LocalSnapshot {
+  users: UserProfile[];
   donations: Donation[];
   activity: ActivityEvent[];
   notifications: NotificationItem[];
+  ratings: RatingItem[];
+  complaints: ComplaintItem[];
+}
+
+export interface LoadResult extends LocalSnapshot {
   storageError: string | null;
-  recoveredFromCorruption: boolean;
 }
 
-function isValidDonation(value: unknown): value is Donation {
-  if (!value || typeof value !== 'object') return false;
-  const d = value as Record<string, unknown>;
-  return (
-    typeof d.id === 'string' &&
-    typeof d.code === 'string' &&
-    typeof d.title === 'string' &&
-    typeof d.servings === 'number' &&
-    Number.isFinite(d.servings) &&
-    typeof d.category === 'string' &&
-    typeof d.pickupArea === 'string' &&
-    typeof d.deadline === 'string' &&
-    (d.status === 'available' || d.status === 'claimed')
-  );
+export function createFreshSnapshot(): LocalSnapshot {
+  const donations = createSampleDonations();
+  return {
+    users: createSampleUsers(),
+    donations,
+    activity: createSampleActivity(donations),
+    notifications: createSampleNotifications(),
+    ratings: createSampleRatings(),
+    complaints: createSampleComplaints(),
+  };
 }
 
-export function loadAppData(): LoadResult {
+export function loadLocalSnapshot(): LoadResult {
   try {
-    const rawDonations = window.localStorage.getItem(STORAGE_KEY_DONATIONS);
-    const rawActivity = window.localStorage.getItem(STORAGE_KEY_ACTIVITY);
-    const rawNotifs = window.localStorage.getItem(STORAGE_KEY_NOTIFICATIONS);
-
-    if (!rawDonations) {
-      const donations = createSampleDonations();
-      const activity = createSampleActivity(donations);
-      const notifications = createSampleNotifications(donations);
-      saveAppData(donations, activity, notifications);
-      return {
-        donations,
-        activity,
-        notifications,
-        storageError: null,
-        recoveredFromCorruption: false,
-      };
+    const raw = window.localStorage.getItem(KEY);
+    if (!raw) {
+      const snap = createFreshSnapshot();
+      saveLocalSnapshot(snap);
+      return { ...snap, storageError: null };
     }
-
-    const parsedDonations = JSON.parse(rawDonations);
-    if (!Array.isArray(parsedDonations) || !parsedDonations.every(isValidDonation)) {
-      const donations = createSampleDonations();
-      const activity = createSampleActivity(donations);
-      const notifications = createSampleNotifications(donations);
-      saveAppData(donations, activity, notifications);
-      return {
-        donations,
-        activity,
-        notifications,
-        storageError: null,
-        recoveredFromCorruption: true,
-      };
+    const parsed = JSON.parse(raw) as Partial<LocalSnapshot>;
+    if (!Array.isArray(parsed.donations) || !Array.isArray(parsed.users)) {
+      const snap = createFreshSnapshot();
+      saveLocalSnapshot(snap);
+      return { ...snap, storageError: null };
     }
-
-    const activity: ActivityEvent[] = rawActivity
-      ? Array.isArray(JSON.parse(rawActivity))
-        ? JSON.parse(rawActivity)
-        : createSampleActivity(parsedDonations)
-      : createSampleActivity(parsedDonations);
-
-    const notifications: NotificationItem[] = rawNotifs
-      ? Array.isArray(JSON.parse(rawNotifs))
-        ? JSON.parse(rawNotifs)
-        : createSampleNotifications(parsedDonations)
-      : createSampleNotifications(parsedDonations);
-
     return {
-      donations: parsedDonations,
-      activity,
-      notifications,
+      users: parsed.users,
+      donations: parsed.donations,
+      activity: Array.isArray(parsed.activity) ? parsed.activity : [],
+      notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
+      ratings: Array.isArray(parsed.ratings) ? parsed.ratings : [],
+      complaints: Array.isArray(parsed.complaints) ? parsed.complaints : [],
       storageError: null,
-      recoveredFromCorruption: false,
     };
   } catch {
-    const donations = createSampleDonations();
-    const activity = createSampleActivity(donations);
-    const notifications = createSampleNotifications(donations);
     return {
-      donations,
-      activity,
-      notifications,
-      storageError:
-        'Browser storage is unavailable right now. Changes will work for this session but may not persist after refresh.',
-      recoveredFromCorruption: false,
+      ...createFreshSnapshot(),
+      storageError: 'Browser local storage is unavailable; changes persist only for this session.',
     };
   }
 }
 
-export function saveAppData(
-  donations: Donation[],
-  activity: ActivityEvent[],
-  notifications: NotificationItem[]
-): string | null {
+export function saveLocalSnapshot(snap: LocalSnapshot): string | null {
   try {
-    window.localStorage.setItem(STORAGE_KEY_DONATIONS, JSON.stringify(donations));
-    window.localStorage.setItem(STORAGE_KEY_ACTIVITY, JSON.stringify(activity));
-    window.localStorage.setItem(
-      STORAGE_KEY_NOTIFICATIONS,
-      JSON.stringify(notifications)
-    );
+    window.localStorage.setItem(KEY, JSON.stringify(snap));
     return null;
   } catch {
-    return 'Could not save changes to browser local storage. Please check storage permissions or available space.';
+    return 'Storage quota reached (tip: upload smaller photos). Changes stay active in memory.';
   }
 }
 
-export function resetAppData(): {
-  donations: Donation[];
-  activity: ActivityEvent[];
-  notifications: NotificationItem[];
-  storageError: string | null;
-} {
-  const donations = createSampleDonations();
-  const activity = createSampleActivity(donations);
-  const notifications = createSampleNotifications(donations);
-  const storageError = saveAppData(donations, activity, notifications);
-  return { donations, activity, notifications, storageError };
+export function resetLocalSnapshot(): LoadResult {
+  const snap = createFreshSnapshot();
+  const storageError = saveLocalSnapshot(snap);
+  return { ...snap, storageError };
 }

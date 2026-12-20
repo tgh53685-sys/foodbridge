@@ -38,7 +38,9 @@ export const DonationImage: React.FC<DonationImageProps> = ({
   loading = 'lazy',
 }) => {
   const [failed, setFailed] = useState(false);
-  const resolved = BUNDLED_MAP[src] ?? CATEGORY_FALLBACK[category] ?? src;
+  const resolved = src.startsWith('data:image/')
+    ? src
+    : BUNDLED_MAP[src] ?? CATEGORY_FALLBACK[category] ?? src;
 
   if (failed) {
     return (
