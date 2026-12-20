@@ -309,15 +309,15 @@ export const DonationDetailPage: React.FC<DonationDetailPageProps> = ({
                   <span className="badge badge--verified"><span className="badge-dot" />Completed</span>
                 )}
                 {status === 'claimed' && !isOtpVerified && (
-                  <span className="badge badge--otp-pending"><span className="badge-dot" />OTP pending</span>
+                  <span className="badge badge--otp-pending"><span className="badge-dot" />Claimed · awaiting code</span>
                 )}
                 {status === 'claimed' && isOtpVerified && (
-                  <span className="badge badge--verified"><span className="badge-dot" />Picked up</span>
+                  <span className="badge badge--verified"><span className="badge-dot" />Picked up (demo)</span>
                 )}
                 {status === 'expired' && (
-                  <span className="badge badge--expired">Expired — blocked</span>
+                  <span className="badge badge--expired">Past deadline — blocked</span>
                 )}
-                <span className="badge badge--code">{donation.code}</span>
+                <span className="badge badge--code">Sample · {donation.code}</span>
               </div>
             </div>
 
@@ -337,46 +337,46 @@ export const DonationDetailPage: React.FC<DonationDetailPageProps> = ({
               <p style={{ color: 'var(--ink-secondary)', lineHeight: 1.65 }}>{donation.description}</p>
 
               <div className="detail-facts">
-                <div className="fact-item"><span className="fact-label">Quantity</span><span className="fact-value">{donation.servings} meals · {donation.weightKg} kg</span></div>
-                <div className="fact-item"><span className="fact-label">Storage requirement</span><span className="fact-value">{STORAGE_META[donation.storageReq]?.label}</span></div>
-                <div className="fact-item"><span className="fact-label">Preparation time</span><span className="fact-value">{formatDateTime(donation.preparedAt)}</span></div>
-                <div className="fact-item"><span className="fact-label">Safe distribution deadline</span><span className="fact-value">{formatDateTime(donation.deadline)} ({formatTimeRemaining(donation.deadline)})</span></div>
-                <div className="fact-item"><span className="fact-label">Allergens</span><span className="fact-value">{donation.allergens.length ? donation.allergens.join(', ') : 'None declared'}</span></div>
+                <div className="fact-item"><span className="fact-label">Quantity</span><span className="fact-value">{donation.servings} meals · {donation.weightKg} kg (est.)</span></div>
+                <div className="fact-item"><span className="fact-label">Storage guidance</span><span className="fact-value">{STORAGE_META[donation.storageReq]?.label}</span></div>
+                <div className="fact-item"><span className="fact-label">Prepared at</span><span className="fact-value">{formatDateTime(donation.preparedAt)}</span></div>
+                <div className="fact-item"><span className="fact-label">Pickup deadline</span><span className="fact-value">{formatDateTime(donation.deadline)} ({formatTimeRemaining(donation.deadline)})</span></div>
+                <div className="fact-item"><span className="fact-label">Allergens</span><span className="fact-value">{donation.allergens.length ? donation.allergens.join(', ') : 'None listed'}</span></div>
                 <div className="fact-item"><span className="fact-label">Public pickup area</span><span className="fact-value">{donation.pickupArea}</span></div>
               </div>
 
               {donation.aiAnalysis && (
                 <div className="ai-result-card" style={{ marginTop: 4 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--text-xs)', color: 'var(--lime-300)', fontWeight: 700 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--text-xs)', color: 'var(--forest-800)', fontWeight: 700 }}>
                     <IconSparkles size={15} />
                     {donation.aiAnalysis.engineLabel}
                   </div>
                   <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-secondary)' }}>
                     {donation.aiAnalysis.spoilageSignals[0]}
                   </p>
-                  <p style={{ fontSize: '11px', color: 'var(--orange-400)' }}>
-                    {donation.aiAnalysis.safetyDisclaimer}
+                  <p style={{ fontSize: '11px', color: 'var(--orange-600)', fontWeight: 600 }}>
+                    Draft suggestion only — human inspection required. {donation.aiAnalysis.safetyDisclaimer}
                   </p>
                 </div>
               )}
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--text-xs)', color: 'var(--emerald-400)', fontWeight: 600 }}>
                 <IconCheckCircle size={16} />
-                Donor confirmed manual inspection &amp; safe handling responsibility
+                Donor confirmed they believe this food was handled safely
               </div>
             </div>
           </article>
 
-          {/* 7-Stage Donation Tracking Lifecycle */}
-          <section className="card-panel" aria-label="7-stage donation tracking">
+          {/* 7-Step Pickup Progress */}
+          <section className="card-panel" aria-label="Pickup progress steps">
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 14 }}>
               <div>
-                <h2 style={{ fontSize: '1.2rem' }}>Live donation lifecycle tracking</h2>
+                <h2 style={{ fontSize: '1.2rem' }}>Pickup progress (7 steps)</h2>
                 <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)' }}>
-                  7-stage chain of custody with timestamps. Live GPS is simulated in demonstration mode.
+                  Each step saves a timestamp. Movement is simulated in demo mode — no live GPS is used.
                 </p>
               </div>
-              <span className="mono-pill">SIMULATED DEMO TRACKING</span>
+              <span className="mono-pill">Simulated tracking</span>
             </div>
 
             <div className="lifecycle-grid">
@@ -390,9 +390,7 @@ export const DonationDetailPage: React.FC<DonationDetailPageProps> = ({
                     <div style={{ minWidth: 0 }}>
                       <div className="lifecycle-title">{step.label}</div>
                       <div className="lifecycle-meta">
-                        {entry
-                          ? `${formatDateTime(entry.timestamp)} · ${entry.actor}`
-                          : 'Pending'}
+                        {entry ? `${formatDateTime(entry.timestamp)} · ${entry.actor}` : 'Not started yet'}
                       </div>
                       {entry?.note && (
                         <div style={{ fontSize: '11px', color: 'var(--ink-muted)', marginTop: 2 }}>{entry.note}</div>
@@ -410,7 +408,7 @@ export const DonationDetailPage: React.FC<DonationDetailPageProps> = ({
                     type="text"
                     className="field-input"
                     style={{ maxWidth: 260 }}
-                    placeholder="Pickup volunteer / runner name"
+                    placeholder="Pickup helper name (optional)"
                     value={partnerName}
                     onChange={(e) => setPartnerName(e.target.value)}
                   />
@@ -423,23 +421,23 @@ export const DonationDetailPage: React.FC<DonationDetailPageProps> = ({
                   onClick={() => handleAdvance(nextStep.key)}
                 >
                   <IconTruck size={15} />
-                  {advancing ? 'Updating...' : `Advance to: ${nextStep.label}`}
+                  {advancing ? 'Updating...' : `Mark as: ${nextStep.label}`}
                 </button>
               </div>
             )}
           </section>
 
-          {/* Smart NGO Matching Recommendations */}
-          <section className="card-panel" aria-label="Intelligent NGO matching recommendations">
+          {/* Plain-Language NGO Matches */}
+          <section className="card-panel" aria-label="Suggested nearby NGOs">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
               <div>
-                <h2 style={{ fontSize: '1.2rem' }}>Intelligent NGO match recommendations</h2>
+                <h2 style={{ fontSize: '1.2rem' }}>Why these sample NGOs match</h2>
                 <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)' }}>
-                  Ranked by distance, capacity, dietary fit, pickup availability, and urgent window.
+                  Ranked using plain criteria: distance, storage space, accepted food type, pickup helper readiness, and deadline.
                 </p>
               </div>
               <button type="button" className="btn btn--ghost btn--sm" onClick={() => onNavigate({ name: 'routes' })}>
-                Open route optimizer →
+                See shorter pickup order →
               </button>
             </div>
 
@@ -449,28 +447,23 @@ export const DonationDetailPage: React.FC<DonationDetailPageProps> = ({
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                       <strong>{m.ngo.orgName}</strong>
+                      <span className="veg-chip">Sample NGO</span>
                       <VerificationBadge status={m.ngo.verificationStatus} compact />
-                      {!m.eligible && <span className="veg-chip" style={{ color: 'var(--status-danger)' }}>Incompatible</span>}
+                      {!m.eligible && <span className="veg-chip" style={{ color: 'var(--status-danger)' }}>Food type mismatch</span>}
                     </div>
-                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-secondary)', marginTop: 4 }}>
-                      {m.distanceKm.toFixed(1)} km (~{m.estimatedDriveMins} min) · Capacity {m.ngo.capacityKg} kg · {m.ngo.pickupAvailable ? 'Pickup ready' : 'Pickup busy'}
-                    </div>
-                    <div style={{ fontSize: '11px', color: 'var(--emerald-400)', marginTop: 4 }}>
+                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--forest-800)', marginTop: 6, fontWeight: 600 }}>
                       {m.reasons.slice(0, 3).join(' · ')}
                     </div>
                     {m.warnings.length > 0 && (
-                      <div style={{ fontSize: '11px', color: 'var(--orange-400)', marginTop: 2 }}>
-                        Note: {m.warnings[0]}
+                      <div style={{ fontSize: '11px', color: 'var(--orange-600)', marginTop: 3 }}>
+                        Watch out: {m.warnings[0]}
                       </div>
                     )}
                   </div>
                   <div style={{ textAlign: 'right', flexShrink: 0 }}>
                     <span className={`match-score-pill ${m.eligible ? '' : 'is-warn'}`}>
-                      {m.score}% match
+                      {m.score}% fit
                     </span>
-                    <div style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', color: 'var(--ink-muted)', marginTop: 4 }}>
-                      D:{m.breakdown.distance} C:{m.breakdown.capacity} F:{m.breakdown.dietary}
-                    </div>
                   </div>
                 </div>
               ))}
@@ -503,10 +496,10 @@ export const DonationDetailPage: React.FC<DonationDetailPageProps> = ({
               <button
                 type="button"
                 id="detail-claim-btn"
-                className="btn btn--lime btn--lg btn--block"
+                className="btn btn--primary btn--lg btn--block"
                 onClick={() => onClaim(donation)}
               >
-                Accept &amp; issue pickup OTP
+                Claim donation (demo)
               </button>
             </>
           )}
@@ -516,10 +509,10 @@ export const DonationDetailPage: React.FC<DonationDetailPageProps> = ({
               <IconLock size={20} />
               <div>
                 <strong style={{ display: 'block', fontSize: 'var(--text-sm)', marginBottom: 4 }}>
-                  Blocked — past safe distribution deadline
+                  Blocked — past pickup deadline
                 </strong>
                 <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-secondary)' }}>
-                  FoodBridge blocks claims past the stated distribution deadline to prevent unsafe food redistribution.
+                  FoodBridge blocks claims after the stated pickup deadline to discourage late redistribution.
                 </p>
               </div>
             </div>
@@ -531,13 +524,17 @@ export const DonationDetailPage: React.FC<DonationDetailPageProps> = ({
                 <div className="otp-card-head">
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontWeight: 700, fontSize: 'var(--text-xs)', textTransform: 'uppercase' }}>
                     <IconKey size={15} />
-                    {isOtpVerified ? 'Handoff OTP verified' : 'Pickup OTP code (demo)'}
+                    {isOtpVerified ? 'Demo handoff confirmed' : 'Demo handoff code (OTP)'}
                   </span>
                   <button type="button" className="btn btn--ghost btn--sm" style={{ padding: '4px 8px' }} onClick={() => setShowOtp((v) => !v)}>
                     {showOtp ? <IconEyeOff size={14} /> : <IconEye size={14} />}
                     {showOtp ? 'Hide' : 'Show'}
                   </button>
                 </div>
+
+                <p style={{ fontSize: '11px', color: 'var(--ink-secondary)', marginBottom: 6 }}>
+                  This code confirms the simulated handoff inside this app. <strong>No real SMS is sent.</strong>
+                </p>
 
                 <div className="otp-code-row">
                   <span className="otp-digits" id="issued-otp-code">
@@ -554,12 +551,12 @@ export const DonationDetailPage: React.FC<DonationDetailPageProps> = ({
                 {isOtpVerified ? (
                   <p className="otp-verified-note">
                     <IconCheckCircle size={15} />
-                    Confirmed {donation.claim.verifiedAt ? formatDateTime(donation.claim.verifiedAt) : ''}.
+                    Confirmed {donation.claim.verifiedAt ? formatDateTime(donation.claim.verifiedAt) : ''} (demo).
                   </p>
                 ) : (
                   <form onSubmit={handleVerifySubmit} className="otp-verify-form" noValidate>
                     <label htmlFor="otp-verify-input" className="field-label" style={{ fontSize: 'var(--text-xs)' }}>
-                      Enter 6-digit OTP at physical handoff
+                      Type the 6-digit demo code to confirm pickup
                     </label>
                     <div className="otp-verify-row">
                       <input
@@ -572,7 +569,7 @@ export const DonationDetailPage: React.FC<DonationDetailPageProps> = ({
                         value={otpInput}
                         onChange={(e) => { setOtpInput(e.target.value); if (otpError) setOtpError(''); }}
                       />
-                      <button type="submit" id="verify-otp-btn" className="btn btn--lime btn--sm">Verify</button>
+                      <button type="submit" id="verify-otp-btn" className="btn btn--primary btn--sm">Confirm</button>
                     </div>
                     {otpError && <span className="field-error" role="alert">{otpError}</span>}
                   </form>
@@ -585,13 +582,13 @@ export const DonationDetailPage: React.FC<DonationDetailPageProps> = ({
               />
 
               <div className="contact-unlocked-box">
-                <div style={{ fontSize: 'var(--text-xs)', fontWeight: 800, textTransform: 'uppercase', color: 'var(--lime-300)' }}>
-                  Donor pickup details
+                <div style={{ fontSize: 'var(--text-xs)', fontWeight: 800, textTransform: 'uppercase', color: 'var(--forest-800)' }}>
+                  Donor pickup details (demo)
                 </div>
                 <div className="contact-line"><IconUsers size={16} /><span><strong>{donation.donorName}</strong></span></div>
                 {donation.donorContact === 'Hidden until claimed' ? (
-                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--orange-400)', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <span>Private phone &amp; exact gate address are protected on the live SQLite API. Sign in as the claiming NGO, Donor, or Admin to view.</span>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--orange-600)', fontWeight: 600, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <span>Donor phone and gate address stay protected on the local server until you sign in as the claiming NGO, Donor, or Admin.</span>
                     <button type="button" className="btn btn--secondary btn--sm" style={{ alignSelf: 'flex-start' }} onClick={() => onNavigate({ name: 'auth' })}>
                       Sign in to unlock
                     </button>
@@ -608,7 +605,7 @@ export const DonationDetailPage: React.FC<DonationDetailPageProps> = ({
                 <strong style={{ color: 'var(--ink-primary)' }}>Claimed by {donation.claim.organizationName}</strong>
                 <span>Coordinator: {donation.claim.contactPerson}</span>
                 <span>Contact: {donation.claim.contactDetails}</span>
-                {donation.claim.pickupPartnerName && <span>Runner: {donation.claim.pickupPartnerName}</span>}
+                {donation.claim.pickupPartnerName && <span>Pickup helper: {donation.claim.pickupPartnerName}</span>}
                 {donation.claim.pickupNote && <span>Note: “{donation.claim.pickupNote}”</span>}
               </div>
 
@@ -621,7 +618,7 @@ export const DonationDetailPage: React.FC<DonationDetailPageProps> = ({
 
           <div style={{ display: 'flex', gap: 10, fontSize: 'var(--text-xs)', color: 'var(--ink-muted)', paddingTop: 10, borderTop: '1px solid var(--border-subtle)', lineHeight: 1.5 }}>
             <IconShield size={16} />
-            <span>FoodBridge does not inspect or certify food. Inspect quality physically at pickup.</span>
+            <span>FoodBridge does not inspect, certify, or guarantee food safety. Donors remain responsible for local rules; check food in person at pickup.</span>
           </div>
         </aside>
       </div>

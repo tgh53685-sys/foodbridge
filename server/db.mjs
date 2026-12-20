@@ -373,7 +373,7 @@ export function seedDatabase(db, reset = false) {
   [
     ['n-104', 'ngo', 'urgent', 'danger', 'URGENT: Pickup closes in < 90m', 'FB-104 (Grilled Chicken Wrap Platters, 10.6 kg) needs fast pickup from MG Road.', 'fb-demo-104', 0, iso(-15 * MIN)],
     ['n-103', 'ngo', 'urgent', 'warning', 'Urgent vegan bowls nearby', 'FB-103 (45 bowls) closes in under 2 hours at Faculty Commons.', 'fb-demo-103', 0, iso(-22 * MIN)],
-    ['n-106', 'all', 'claims', 'warning', 'Pickup OTP issued (pending)', '[SIMULATED SMS] FB-106 claimed by Community Plate NGO. Verify 6-digit handoff OTP.', 'fb-demo-106', 0, iso(-24 * MIN)],
+    ['n-106', 'all', 'claims', 'warning', 'Demo handoff code ready (FB-106)', 'Sample alert (no real SMS sent): FB-106 claimed by Community Plate NGO. Demo pickup code: 482 910.', 'fb-demo-106', 0, iso(-24 * MIN)],
     ['n-107', 'all', 'lifecycle', 'success', 'Donation completed', 'FB-107 (50 meals, 21 kg) verified & delivered to Harbor Hope Shelter.', 'fb-demo-107', 1, iso(-64 * MIN)],
     ['n-trust', 'admin', 'trust', 'warning', 'Verification review pending', 'Asha Meals Trust & Oakwood Bistro await admin verification.', null, 0, iso(-48 * MIN)],
     ['n-sys', 'all', 'system', 'info', 'SQLite backend connected', 'Real Node.js + SQLite database active. Live AI proxy ready when GEMINI_API_KEY is configured.', null, 1, iso(-5 * MIN)],

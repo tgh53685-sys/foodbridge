@@ -14,22 +14,22 @@ export interface CategoryMeta {
 export const CATEGORY_META: Record<FoodCategory, CategoryMeta> = {
   vegetarian: {
     value: 'vegetarian', label: 'Vegetarian', shortLabel: 'Vegetarian',
-    color: '#2FB074', bg: 'rgba(47, 176, 116, 0.16)', text: '#7EE5B3',
+    color: '#2F7D4C', bg: '#E6F4E9', text: '#1B4D30',
     description: 'Plant-based meals that may include dairy or eggs.',
   },
   vegan: {
     value: 'vegan', label: 'Vegan', shortLabel: 'Vegan',
-    color: '#9BE055', bg: 'rgba(155, 224, 85, 0.16)', text: '#C8F494',
+    color: '#6BB32C', bg: '#EDF7DC', text: '#2E5411',
     description: '100% plant-based, no meat, dairy, or eggs.',
   },
   meat: {
-    value: 'meat', label: 'Contains meat', shortLabel: 'Non-veg',
-    color: '#F28C4B', bg: 'rgba(242, 140, 75, 0.17)', text: '#FBB587',
-    description: 'Savory dishes containing poultry, meat, or seafood.',
+    value: 'meat', label: 'Contains meat', shortLabel: 'Contains meat',
+    color: '#D96B2B', bg: '#FDECE1', text: '#8C3B10',
+    description: 'Meals containing chicken, meat, or seafood.',
   },
   bakery: {
-    value: 'bakery', label: 'Bakery / Other', shortLabel: 'Bakery',
-    color: '#D4A86A', bg: 'rgba(212, 168, 106, 0.17)', text: '#ECCE9C',
+    value: 'bakery', label: 'Bakery / Other', shortLabel: 'Bakery / Other',
+    color: '#9C6B32', bg: '#F6EDE0', text: '#5A3A15',
     description: 'Breads, pastries, dry goods, snacks, or mixed items.',
   },
 };

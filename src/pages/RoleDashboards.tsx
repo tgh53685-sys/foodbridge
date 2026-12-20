@@ -60,32 +60,32 @@ export const DonorDashboardPage: React.FC<{
             <span className="section-kicker" style={{ marginBottom: 0 }}>Donor dashboard</span>
             {currentUser && <VerificationBadge status={currentUser.verificationStatus} compact />}
           </div>
-          <h1>{currentUser ? currentUser.orgName : 'Donor workspace (preview)'}</h1>
+          <h1>{currentUser ? currentUser.orgName : 'Sample donor workspace (preview)'}</h1>
           <p className="section-subtitle">
-            Post surplus food with AI photo analysis, inspect top NGO matches, and track every handoff through completion.
+            Post surplus food, see why nearby NGOs fit, and follow each pickup to handoff.
           </p>
         </div>
-        <button type="button" className="btn btn--lime" onClick={() => onNavigate({ name: 'donate' })}>
-          <IconSparkles size={16} /> Post food with AI analysis
+        <button type="button" className="btn btn--primary" onClick={() => onNavigate({ name: 'donate' })}>
+          <IconSparkles size={16} /> Donate surplus food
         </button>
       </div>
 
       {!currentUser && (
         <div className="alert-banner alert-banner--info">
-          <span style={{ fontSize: 'var(--text-xs)' }}>Viewing donor workspace preview. Sign in as a Donor to manage only your organization’s donations.</span>
+          <span style={{ fontSize: 'var(--text-xs)' }}>Viewing a sample donor preview. Sign in with a sample Donor account to view only that organization’s listings.</span>
           <button type="button" className="btn btn--secondary btn--sm" onClick={() => onNavigate({ name: 'auth' })}>Sign in</button>
         </div>
       )}
 
       <div className="kpi-grid">
-        <div className="kpi-card kpi-card--accent"><span className="kpi-label">Meals rescued</span><div className="kpi-value">{personalStats.servingsRescued}</div><span className="kpi-sub">From your donations (est.)</span></div>
-        <div className="kpi-card"><span className="kpi-label">Kg redistributed</span><div className="kpi-value">{personalStats.totalKgRedistributed}</div><span className="kpi-sub">CO₂e est. {personalStats.co2PreventedKg} kg</span></div>
-        <div className="kpi-card"><span className="kpi-label">Donations posted</span><div className="kpi-value">{mine.length}</div><span className="kpi-sub">{personalStats.totalAvailable} open · {personalStats.totalCompleted} completed</span></div>
-        <div className="kpi-card"><span className="kpi-label">OTP pending</span><div className="kpi-value" style={{ color: 'var(--orange-400)' }}>{personalStats.totalOtpPending}</div><span className="kpi-sub">Awaiting pickup handoff</span></div>
+        <div className="kpi-card kpi-card--accent"><span className="kpi-label">Meals rescued (est.)</span><div className="kpi-value">{personalStats.servingsRescued}</div><span className="kpi-sub">Demo estimate from listings</span></div>
+        <div className="kpi-card"><span className="kpi-label">Food shared (est.)</span><div className="kpi-value">{personalStats.totalKgRedistributed} kg</div><span className="kpi-sub">CO₂e est. {personalStats.co2PreventedKg} kg</span></div>
+        <div className="kpi-card"><span className="kpi-label">Listings posted</span><div className="kpi-value">{mine.length}</div><span className="kpi-sub">{personalStats.totalAvailable} open · {personalStats.totalCompleted} completed</span></div>
+        <div className="kpi-card"><span className="kpi-label">Awaiting pickup code</span><div className="kpi-value" style={{ color: 'var(--orange-600)' }}>{personalStats.totalOtpPending}</div><span className="kpi-sub">Demo handoff pending</span></div>
       </div>
 
       <div className="card-panel" style={{ marginBottom: 20 }}>
-        <h2 style={{ fontSize: '1.2rem', marginBottom: 14 }}>Your donation listings &amp; tracking</h2>
+        <h2 style={{ fontSize: '1.2rem', marginBottom: 14 }}>Your sample listings &amp; pickup status</h2>
         <div className="data-table-wrap">
           <table className="data-table">
             <thead>
@@ -93,8 +93,8 @@ export const DonorDashboardPage: React.FC<{
                 <th>Code</th>
                 <th>Food item</th>
                 <th>Qty</th>
-                <th>Lifecycle</th>
-                <th>Best NGO / Claimant</th>
+                <th>Status</th>
+                <th>Best match / Claimed by</th>
                 <th>Deadline</th>
                 <th />
               </tr>
@@ -113,7 +113,7 @@ export const DonorDashboardPage: React.FC<{
                       {d.claim
                         ? `Claimed by ${d.claim.organizationName}`
                         : topMatch
-                        ? `${topMatch.ngo.orgName} (${topMatch.score}%)`
+                        ? `${topMatch.ngo.orgName} (${topMatch.score}% fit)`
                         : '—'}
                     </td>
                     <td style={{ fontSize: 'var(--text-xs)' }}>{formatTimeRemaining(d.deadline)}</td>
@@ -135,7 +135,7 @@ export const DonorDashboardPage: React.FC<{
 
       {myRatings.length > 0 && (
         <div className="card-panel">
-          <h2 style={{ fontSize: '1.15rem', marginBottom: 12 }}>Recent NGO feedback</h2>
+          <h2 style={{ fontSize: '1.15rem', marginBottom: 12 }}>Recent NGO feedback (sample)</h2>
           <div className="matches-list">
             {myRatings.map((r) => (
               <div key={r.id} className="match-row">
@@ -222,24 +222,31 @@ export const NgoDashboardPage: React.FC<{
       <div className="section-header">
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6, flexWrap: 'wrap' }}>
-            <span className="section-kicker" style={{ marginBottom: 0 }}>NGO dashboard</span>
+            <span className="section-kicker" style={{ marginBottom: 0 }}>NGO dashboard · sample profile</span>
             {activeNgo && <VerificationBadge status={activeNgo.verificationStatus} compact />}
           </div>
           <h1>{activeNgo ? activeNgo.orgName : 'NGO workspace'}</h1>
           <p className="section-subtitle">
-            Discover smart-matched nearby donations, respond to urgent pickup windows, manage capacity, and plan multi-stop pickup routes.
+            See suitable nearby listings, spot pickups closing soon, update your food preferences, and plan a shorter pickup order.
           </p>
         </div>
         <button type="button" className="btn btn--secondary" onClick={() => onNavigate({ name: 'routes' })}>
-          <IconMap size={16} /> Optimize pickup route
+          <IconMap size={16} /> Plan shorter pickup order
         </button>
       </div>
 
       {urgentOpen.length > 0 && (
-        <div className="alert-banner alert-banner--error" style={{ background: 'rgba(242,140,75,0.14)', borderColor: 'rgba(242,140,75,0.5)', color: '#ffd0ad' }}>
+        <div
+          className="alert-banner alert-banner--error"
+          style={{
+            background: 'var(--bg-tint-orange)',
+            borderColor: 'rgba(220, 109, 47, 0.38)',
+            color: 'var(--orange-600)',
+          }}
+        >
           <span style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 'var(--text-sm)' }}>
             <IconAlert size={18} />
-            <strong>{urgentOpen.length} urgent compatible donation{urgentOpen.length === 1 ? '' : 's'} closing soon!</strong>
+            <strong>{urgentOpen.length} suitable sample listing{urgentOpen.length === 1 ? '' : 's'} closing soon!</strong>
           </span>
           <button type="button" className="btn btn--orange btn--sm" onClick={() => onNavigate({ name: 'detail', id: urgentOpen[0].donation.id })}>
             Review {urgentOpen[0].donation.code}
@@ -250,7 +257,7 @@ export const NgoDashboardPage: React.FC<{
       <div className="detail-grid" style={{ gridTemplateColumns: 'minmax(0, 1.35fr) minmax(0, 0.75fr)' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           <section className="card-panel">
-            <h2 style={{ fontSize: '1.2rem', marginBottom: 14 }}>Smart-matched nearby donations</h2>
+            <h2 style={{ fontSize: '1.2rem', marginBottom: 14 }}>Suitable nearby listings</h2>
             <div className="matches-list">
               {openRanked.map(({ donation: d, match }) => (
                 <div key={d.id} className="match-row" style={{ flexWrap: 'wrap' }}>
@@ -258,21 +265,21 @@ export const NgoDashboardPage: React.FC<{
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                       <strong className="mono">{d.code}</strong>
                       <strong>{d.title}</strong>
-                      {isUrgentPriority(d) && <span className="badge badge--urgent" style={{ fontSize: '10px', padding: '2px 7px' }}>Urgent</span>}
+                      {isUrgentPriority(d) && <span className="badge badge--urgent" style={{ fontSize: '10px', padding: '2px 7px' }}>Pickup soon</span>}
                       <VerificationBadge status={d.donorVerification} compact />
                     </div>
                     <div style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-secondary)', marginTop: 4 }}>
-                      {match?.distanceKm.toFixed(1)} km (~{match?.estimatedDriveMins} min) · {d.servings} meals ({d.weightKg} kg) · {formatTimeRemaining(d.deadline)}
+                      {match?.distanceKm.toFixed(1)} km (~{match?.estimatedDriveMins} min est.) · {d.servings} meals ({d.weightKg} kg) · {formatTimeRemaining(d.deadline)}
                     </div>
-                    <div style={{ fontSize: '11px', color: match?.eligible ? 'var(--emerald-400)' : 'var(--orange-400)', marginTop: 3 }}>
+                    <div style={{ fontSize: '11px', fontWeight: 600, color: match?.eligible ? 'var(--emerald-400)' : 'var(--orange-600)', marginTop: 3 }}>
                       {match?.eligible ? match.reasons.slice(0, 2).join(' · ') : match?.warnings[0]}
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span className={`match-score-pill ${match?.eligible ? '' : 'is-warn'}`}>{match?.score || 0}%</span>
+                    <span className={`match-score-pill ${match?.eligible ? '' : 'is-warn'}`}>{match?.score || 0}% fit</span>
                     <button type="button" className="btn btn--secondary btn--sm" onClick={() => onNavigate({ name: 'detail', id: d.id })}>View</button>
                     {match?.eligible && (
-                      <button type="button" className="btn btn--lime btn--sm" onClick={() => onClaim(d)}>Accept</button>
+                      <button type="button" className="btn btn--primary btn--sm" onClick={() => onClaim(d)}>Claim</button>
                     )}
                   </div>
                 </div>
@@ -284,7 +291,7 @@ export const NgoDashboardPage: React.FC<{
           </section>
 
           <section className="card-panel">
-            <h2 style={{ fontSize: '1.2rem', marginBottom: 14 }}>Your collections &amp; history ({myClaims.length})</h2>
+            <h2 style={{ fontSize: '1.2rem', marginBottom: 14 }}>Your claimed pickups ({myClaims.length})</h2>
             <div className="matches-list">
               {myClaims.map((d) => (
                 <div key={d.id} className="match-row">
@@ -292,16 +299,16 @@ export const NgoDashboardPage: React.FC<{
                     <strong>{d.code} · {d.title}</strong>
                     <div style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-secondary)', marginTop: 3 }}>
                       {d.servings} meals ({d.weightKg} kg) · {LIFECYCLE_STEPS.find((s) => s.key === d.lifecycleStatus)?.label}
-                      {d.claim && !d.claim.otpVerified ? ' · OTP pending' : ''}
+                      {d.claim && !d.claim.otpVerified ? ' · awaiting demo code' : ''}
                     </div>
                   </div>
                   <button type="button" className="btn btn--secondary btn--sm" onClick={() => onNavigate({ name: 'detail', id: d.id })}>
-                    Track / OTP
+                    Track / code
                   </button>
                 </div>
               ))}
               {myClaims.length === 0 && (
-                <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-muted)' }}>Accept a donation above to begin pickup tracking.</p>
+                <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-muted)' }}>Claim a listing above to start pickup tracking.</p>
               )}
             </div>
           </section>
@@ -326,10 +333,10 @@ export const NgoDashboardPage: React.FC<{
           </div>
           <label className="checkbox-card" style={{ padding: 11 }}>
             <input type="checkbox" checked={pickupAvail} onChange={(e) => setPickupAvail(e.target.checked)} />
-            <span style={{ fontSize: 'var(--text-xs)' }}>Volunteer / vehicle available for immediate pickup</span>
+            <span style={{ fontSize: 'var(--text-xs)' }}>Pickup helper available right now</span>
           </label>
           <div className="field">
-            <span className="field-label" style={{ fontSize: 'var(--text-xs)' }}>Accepted categories</span>
+            <span className="field-label" style={{ fontSize: 'var(--text-xs)' }}>Accepted food types</span>
             <div className="chip-bar">
               {CATEGORY_LIST.map((cat) => (
                 <button
@@ -345,8 +352,8 @@ export const NgoDashboardPage: React.FC<{
               ))}
             </div>
           </div>
-          <button type="button" className="btn btn--lime btn--block" disabled={saving} onClick={saveCapacity}>
-            {saving ? 'Saving...' : 'Save & recalculate matches'}
+          <button type="button" className="btn btn--primary btn--block" disabled={saving} onClick={saveCapacity}>
+            {saving ? 'Saving...' : 'Save & refresh matches'}
           </button>
         </aside>
       </div>
@@ -376,10 +383,10 @@ export const AdminDashboardPage: React.FC<{
     <div className="page-transition container" style={{ paddingBlock: '28px 64px' }}>
       <div className="section-header">
         <div>
-          <span className="section-kicker">Admin &amp; trust console</span>
-          <h1>Platform operations &amp; verification</h1>
+          <span className="section-kicker">Admin review panel · sample data</span>
+          <h1>Verification &amp; issue review</h1>
           <p className="section-subtitle">
-            Review NGO/donor verification requests, monitor active and expired donations, handle complaints, and audit suspicious activity.
+            Review sample NGO and donor verification statuses, check reported issues, and see listings blocked after their pickup deadline.
           </p>
         </div>
         {currentUser?.role !== 'admin' && (
@@ -390,21 +397,21 @@ export const AdminDashboardPage: React.FC<{
       </div>
 
       <div className="kpi-grid">
-        <div className="kpi-card kpi-card--accent"><span className="kpi-label">Pending verifications</span><div className="kpi-value">{pendingCount}</div><span className="kpi-sub">Orgs never shown verified before review</span></div>
-        <div className="kpi-card"><span className="kpi-label">Open complaints</span><div className="kpi-value" style={{ color: openComplaints ? 'var(--orange-400)' : 'var(--emerald-400)' }}>{openComplaints}</div><span className="kpi-sub">{complaints.length} total reports</span></div>
-        <div className="kpi-card"><span className="kpi-label">Active orgs</span><div className="kpi-value">{stats.activeNgos + stats.activeDonors}</div><span className="kpi-sub">{stats.activeDonors} donors · {stats.activeNgos} NGOs</span></div>
-        <div className="kpi-card"><span className="kpi-label">Blocked expired</span><div className="kpi-value">{stats.totalExpired}</div><span className="kpi-sub">Prevented post-deadline claims</span></div>
+        <div className="kpi-card kpi-card--accent"><span className="kpi-label">Pending review</span><div className="kpi-value">{pendingCount}</div><span className="kpi-sub">Never marked verified before approval</span></div>
+        <div className="kpi-card"><span className="kpi-label">Open reports</span><div className="kpi-value" style={{ color: openComplaints ? 'var(--orange-600)' : 'var(--emerald-400)' }}>{openComplaints}</div><span className="kpi-sub">{complaints.length} sample reports</span></div>
+        <div className="kpi-card"><span className="kpi-label">Sample orgs</span><div className="kpi-value">{stats.activeNgos + stats.activeDonors}</div><span className="kpi-sub">{stats.activeDonors} donors · {stats.activeNgos} NGOs</span></div>
+        <div className="kpi-card"><span className="kpi-label">Blocked past deadline</span><div className="kpi-value">{stats.totalExpired}</div><span className="kpi-sub">Claims turned off automatically</span></div>
       </div>
 
       <div className="chip-bar" style={{ marginBottom: 18 }}>
         <button type="button" className={`filter-chip ${tab === 'verification' ? 'is-active' : ''}`} onClick={() => setTab('verification')}>
-          Verification queue ({nonAdmins.length})
+          Organizations ({nonAdmins.length})
         </button>
         <button type="button" className={`filter-chip ${tab === 'complaints' ? 'is-active' : ''}`} onClick={() => setTab('complaints')}>
-          Complaints &amp; reports ({complaints.length})
+          Reports ({complaints.length})
         </button>
         <button type="button" className={`filter-chip ${tab === 'donations' ? 'is-active' : ''}`} onClick={() => setTab('donations')}>
-          All donations ({donations.length})
+          All listings ({donations.length})
         </button>
       </div>
 
@@ -414,7 +421,7 @@ export const AdminDashboardPage: React.FC<{
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Organization</th>
+                  <th>Sample organization</th>
                   <th>Role</th>
                   <th>Area</th>
                   <th>Status</th>
@@ -435,7 +442,7 @@ export const AdminDashboardPage: React.FC<{
                     <td className="mono">{u.ratingCount ? `${u.ratingAvg}★` : '—'}</td>
                     <td>
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                        <button type="button" className="btn btn--lime btn--sm" disabled={u.verificationStatus === 'verified'} onClick={() => onVerifyUser(u.id, 'verified', false)}>Verify</button>
+                        <button type="button" className="btn btn--primary btn--sm" disabled={u.verificationStatus === 'verified'} onClick={() => onVerifyUser(u.id, 'verified', false)}>Verify</button>
                         <button type="button" className="btn btn--secondary btn--sm" onClick={() => onVerifyUser(u.id, 'pending', false)}>Pending</button>
                         <button type="button" className="btn btn--ghost btn--sm" onClick={() => onVerifyUser(u.id, 'rejected', !u.suspended)}>
                           {u.suspended ? 'Reinstate' : 'Suspend'}
@@ -459,7 +466,7 @@ export const AdminDashboardPage: React.FC<{
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <strong>{c.reason}</strong>
                     <span className="badge badge--code">{c.status}</span>
-                    {c.donationCode && <span className="mono" style={{ fontSize: '11px', color: 'var(--lime-300)' }}>{c.donationCode}</span>}
+                    {c.donationCode && <span className="mono" style={{ fontSize: '11px', color: 'var(--forest-800)', fontWeight: 700 }}>{c.donationCode}</span>}
                   </div>
                   <div style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-secondary)', marginTop: 4 }}>
                     Target: <strong>{c.targetOrgName}</strong> · Reported by {c.reporterName} · {formatDateTime(c.createdAt)}
@@ -468,7 +475,7 @@ export const AdminDashboardPage: React.FC<{
                 </div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   <button type="button" className="btn btn--secondary btn--sm" onClick={() => onUpdateComplaint(c.id, 'investigating', 'Under admin review')}>Investigate</button>
-                  <button type="button" className="btn btn--lime btn--sm" onClick={() => onUpdateComplaint(c.id, 'resolved', 'Resolved by ops desk')}>Resolve</button>
+                  <button type="button" className="btn btn--primary btn--sm" onClick={() => onUpdateComplaint(c.id, 'resolved', 'Resolved in review')}>Resolve</button>
                   <button type="button" className="btn btn--ghost btn--sm" onClick={() => onUpdateComplaint(c.id, 'dismissed', 'Dismissed after check')}>Dismiss</button>
                 </div>
               </div>
@@ -486,9 +493,9 @@ export const AdminDashboardPage: React.FC<{
                 <tr>
                   <th>Code</th>
                   <th>Title</th>
-                  <th>Donor trust</th>
-                  <th>Risk flag</th>
-                  <th>Lifecycle</th>
+                  <th>Donor status</th>
+                  <th>Review note</th>
+                  <th>Progress</th>
                   <th />
                 </tr>
               </thead>
@@ -500,8 +507,8 @@ export const AdminDashboardPage: React.FC<{
                       <td className="mono">{d.code}</td>
                       <td><strong>{d.title}</strong></td>
                       <td><VerificationBadge status={d.donorVerification} compact /></td>
-                      <td style={{ fontSize: 'var(--text-xs)', color: suspicious ? 'var(--orange-400)' : 'var(--ink-muted)' }}>
-                        {suspicious ? 'Review (unverified + non-veg)' : getEffectiveStatus(d) === 'expired' ? 'Expired blocked' : 'Normal'}
+                      <td style={{ fontSize: 'var(--text-xs)', fontWeight: suspicious ? 600 : 400, color: suspicious ? 'var(--orange-600)' : 'var(--ink-muted)' }}>
+                        {suspicious ? 'Extra check (unverified + non-veg)' : getEffectiveStatus(d) === 'expired' ? 'Past deadline blocked' : 'Normal'}
                       </td>
                       <td className="mono">{d.lifecycleStatus}</td>
                       <td>

@@ -65,10 +65,10 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
         <div className="notif-drawer-header">
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-              <span className="ops-live-tag"><span className="ops-live-dot" />Live Log · Demo</span>
+              <span className="ops-live-tag"><span className="ops-live-dot" />Demo alert log</span>
               {unreadCount > 0 && <span className="mono-badge">{unreadCount} unread</span>}
             </div>
-            <h2 id="notif-drawer-title">Notification log</h2>
+            <h2 id="notif-drawer-title">Simulated alert log</h2>
           </div>
           <button type="button" className="modal-close-btn" onClick={onClose} aria-label="Close notification log">
             <IconClose size={18} />

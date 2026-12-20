@@ -106,66 +106,67 @@ export function matchNgosForDonation(
       let distanceScore = 0;
       if (distanceKm <= 2) {
         distanceScore = 30;
-        reasons.push(`Close proximity (${distanceKm.toFixed(1)} km, ~${estimatedDriveMins} min)`);
+        reasons.push(`Nearby (${distanceKm.toFixed(1)} km, ~${estimatedDriveMins} min away)`);
       } else if (distanceKm <= maxDist) {
         distanceScore = Math.round(30 - ((distanceKm - 2) / (maxDist - 2)) * 18);
-        reasons.push(`Within ${maxDist} km radius (${distanceKm.toFixed(1)} km)`);
+        reasons.push(`Within pickup area (${distanceKm.toFixed(1)} km away)`);
       } else {
         distanceScore = Math.max(2, Math.round(12 - (distanceKm - maxDist) * 1.5));
-        warnings.push(`Outside preferred ${maxDist} km radius (${distanceKm.toFixed(1)} km)`);
+        warnings.push(`Farther away (${distanceKm.toFixed(1)} km vs ${maxDist} km limit)`);
       }
 
       const cap = Math.max(ngo.capacityKg || 0, 1);
       let capacityScore = 0;
       if (cap >= weightKg) {
         capacityScore = weightKg / cap >= 0.35 ? 22 : 18;
-        reasons.push(`Capacity covers ${weightKg} kg (${cap} kg available)`);
+        reasons.push(`Has enough capacity (${cap} kg space for ${weightKg} kg)`);
       } else {
         capacityScore = Math.max(4, Math.round((cap / weightKg) * 16));
-        warnings.push(`Exceeds listed capacity (${weightKg} kg vs ${cap} kg)`);
+        warnings.push(`May be too large (${weightKg} kg food, ${cap} kg space)`);
       }
 
       const prefs = ngo.dietaryPrefs || [];
       const vegConflict = donation.vegType === 'non-veg' && !prefs.includes('meat');
       const acceptsCat = prefs.length === 0 || prefs.includes(donation.category);
+      const catHuman = donation.category === 'meat' ? 'meals with meat' : donation.category === 'bakery' ? 'bakery items' : `${donation.category} meals`;
       let dietaryScore = 0;
       if (vegConflict) {
         dietaryScore = 0;
-        warnings.push('Does not accept non-veg donations');
+        warnings.push('Only accepts vegetarian or vegan food');
       } else if (acceptsCat) {
         dietaryScore = 22;
-        reasons.push(`Dietary match (${donation.category})`);
+        reasons.push(`Accepts ${catHuman}`);
       } else {
         dietaryScore = 8;
-        warnings.push(`Prefers ${prefs.join(', ') || 'other types'}`);
+        warnings.push(`Usually prefers ${prefs.join(', ') || 'other items'}`);
       }
 
       const availabilityScore = ngo.pickupAvailable ? 14 : 3;
       if (ngo.pickupAvailable) {
-        reasons.push('Pickup volunteer available');
+        reasons.push('Pickup helper ready');
       } else {
-        warnings.push('Pickup currently marked unavailable');
+        warnings.push('No pickup helper free right now');
       }
 
       let urgencyScore = 6;
       if (urgent) {
         if (ngo.pickupAvailable && estimatedDriveMins + 10 <= Math.max(minsLeft, 15)) {
           urgencyScore = 12;
-          reasons.push(`Fast response fits urgent ${minsLeft}m window`);
+          reasons.push(`Can arrive before the ${minsLeft} min deadline`);
         } else {
           urgencyScore = 3;
-          warnings.push(`Tight ${minsLeft}m window vs ~${estimatedDriveMins}m drive`);
+          warnings.push(`Very tight deadline (${minsLeft} min left)`);
         }
       } else if (ngo.verificationStatus === 'verified') {
         urgencyScore = 10;
       }
 
       if (ngo.verificationStatus === 'verified') {
-        reasons.push('Verified NGO');
+        reasons.push('Verified (sample)');
       } else if (ngo.verificationStatus === 'pending') {
-        warnings.push('Verification pending');
+        warnings.push('Review pending');
       } else {
-        warnings.push('Unverified organization');
+        warnings.push('Not verified yet');
       }
 
       const raw = distanceScore + capacityScore + dietaryScore + availabilityScore + urgencyScore;
@@ -223,7 +224,7 @@ export function optimizePickupRoute(
       ],
       isSimulated: true,
       disclaimer:
-        'Simulated Haversine + urgency-weighted 2-opt route model (~24 km/h urban avg, +6m loading dwell per stop). Not live GPS traffic.',
+        'Demo estimate only: straight-line distances (~24 km/h city speed + 6 min per pickup). Not live GPS or traffic.',
     };
   }
 
@@ -330,6 +331,6 @@ export function optimizePickupRoute(
     ],
     isSimulated: true,
     disclaimer:
-      'Simulated Haversine + urgency-weighted 2-opt route model (~24 km/h urban avg, +6m loading dwell per stop). Not live GPS traffic.',
+      'Demo estimate only: straight-line distances (~24 km/h city speed + 6 min per pickup). Not live GPS or traffic.',
   };
 }

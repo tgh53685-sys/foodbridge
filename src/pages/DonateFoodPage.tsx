@@ -67,7 +67,6 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
   const [donorContact, setDonorContact] = useState(currentUser?.phone || '');
   const [safetyConfirmed, setSafetyConfirmed] = useState(false);
 
-  // AI photo state
   const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
   const [photoHint, setPhotoHint] = useState('');
   const [analyzing, setAnalyzing] = useState(false);
@@ -91,7 +90,7 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
   const handlePhotoSelect = async (file: File | undefined) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      setErrors((prev) => ({ ...prev, photo: 'Please select a valid image file (JPG, PNG, WebP).' }));
+      setErrors((prev) => ({ ...prev, photo: 'Please choose an image file (JPG, PNG, or WebP).' }));
       return;
     }
     setErrors((prev) => ({ ...prev, photo: '' }));
@@ -101,7 +100,7 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
       setPhotoDataUrl(dataUrl);
       setAiResult(analysis);
     } catch {
-      setErrors((prev) => ({ ...prev, photo: 'Could not analyze image. Please try another photo.' }));
+      setErrors((prev) => ({ ...prev, photo: 'Could not read that image. Please try another photo.' }));
     } finally {
       setAnalyzing(false);
     }
@@ -120,16 +119,12 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
         ALLERGEN_OPTIONS.some((o) => a.toLowerCase().includes(o.toLowerCase()))
       );
       if (mapped.length) {
-        setAllergens(
-          ALLERGEN_OPTIONS.filter((o) =>
-            mapped.some((m) => m.toLowerCase().includes(o.toLowerCase()))
-          )
-        );
+        setAllergens(ALLERGEN_OPTIONS.filter((o) => mapped.some((m) => m.toLowerCase().includes(o.toLowerCase()))));
       }
     }
     if (!description.trim()) {
       setDescription(
-        `Preliminary listing draft assisted by ${aiResult.engine === 'gemini-vision' ? 'Vision AI' : 'heuristic photo estimation'}. ${aiResult.storagePrecautions[0] || ''} Manual donor review completed before posting.`
+        `Draft listing based on photo suggestion. ${aiResult.storagePrecautions[0] || ''} Checked by donor before posting.`
       );
     }
     setErrors({});
@@ -137,20 +132,20 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
 
   const validate = () => {
     const next: Record<string, string> = {};
-    if (title.trim().length < 4) next.title = 'Add a clear food name (at least 4 characters).';
-    if (description.trim().length < 12) next.description = 'Describe dishes included, packaging, and condition.';
+    if (title.trim().length < 4) next.title = 'Enter a short food name (at least 4 characters).';
+    if (description.trim().length < 10) next.description = 'Add a short description (what food and how it is packed).';
     const nServ = Number(servings);
     if (!Number.isFinite(nServ) || nServ < 1 || nServ > 2000) next.servings = 'Enter servings between 1 and 2,000.';
-    const nWt = Number(weightKg);
-    if (!Number.isFinite(nWt) || nWt < 0.5 || nWt > 1000) next.weightKg = 'Enter estimated weight between 0.5 and 1,000 kg.';
     if (!deadline || new Date(deadline).getTime() <= Date.now() + 5 * 60 * 1000) {
-      next.deadline = 'Safe distribution deadline must be in the future.';
+      next.deadline = 'Choose a pickup deadline in the future.';
     }
-    if (pickupArea.trim().length < 3) next.pickupArea = 'Provide a public pickup area or landmark.';
-    if (donorName.trim().length < 2) next.donorName = 'Enter donor, canteen, or event name.';
-    if (donorContact.trim().length < 5) next.donorContact = 'Enter phone or email (hidden until accepted).';
-    if (!safetyConfirmed) next.safetyConfirmed = 'Confirm safe handling and human inspection responsibility.';
+    if (pickupArea.trim().length < 3) next.pickupArea = 'Enter a general area or campus landmark.';
+    if (donorName.trim().length < 2) next.donorName = 'Enter the donor, canteen, or event name.';
+    if (donorContact.trim().length < 5) next.donorContact = 'Enter a phone number or email (kept hidden until claimed).';
+    if (!safetyConfirmed) next.safetyConfirmed = 'Please confirm that you checked the food and accept donor responsibility.';
     setErrors(next);
+    const firstKey = Object.keys(next)[0];
+    if (firstKey) document.getElementById(`donate-${firstKey}`)?.focus();
     return Object.keys(next).length === 0;
   };
 
@@ -163,9 +158,9 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
         title: title.trim(),
         description: description.trim(),
         servings: Math.round(Number(servings)),
-        weightKg: Math.round(Number(weightKg) * 10) / 10,
+        weightKg: Math.max(0.5, Math.round((Number(weightKg) || Number(servings) * 0.42) * 10) / 10),
         quantityLabel:
-          quantityLabel.trim() || `${Math.round(Number(servings))} servings (~${Number(weightKg).toFixed(1)} kg)`,
+          quantityLabel.trim() || `${Math.round(Number(servings))} servings (~${Number(weightKg || 12).toFixed(1)} kg)`,
         category,
         vegType,
         allergens,
@@ -186,7 +181,7 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
       setCreatedDonation(created);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
-      setErrors({ submit: err instanceof Error ? err.message : 'Could not publish donation.' });
+      setErrors({ submit: err instanceof Error ? err.message : 'Could not post donation.' });
     } finally {
       setSubmitting(false);
     }
@@ -195,22 +190,24 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
   if (createdDonation) {
     const matches = matchNgosForDonation(createdDonation, users).slice(0, 3);
     return (
-      <div className="page-transition container" style={{ paddingBlock: '40px 64px' }}>
-        <div className="card-panel" style={{ maxWidth: 820, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div className="page-transition container" style={{ paddingBlock: '36px 64px' }}>
+        <div className="card-panel" style={{ maxWidth: 800, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             <div className="state-panel-icon" style={{ width: 52, height: 52 }}>
               <IconCheckCircle size={26} />
             </div>
             <div>
               <span className="section-kicker" style={{ marginBottom: 2 }}>
-                {createdDonation.code} published
+                Step 1 complete · {createdDonation.code}
               </span>
-              <h1 style={{ fontSize: '1.75rem' }}>Surplus food listed &amp; matched!</h1>
+              <h1 style={{ fontSize: '1.75rem' }}>Donation posted!</h1>
             </div>
           </div>
 
           <p style={{ color: 'var(--ink-secondary)', fontSize: 'var(--text-sm)' }}>
-            Your listing is live and donor contact details stay private until an NGO accepts. Here are the top nearby NGO matches ranked by distance, capacity, dietary fit, pickup availability, and urgency:
+            Your listing is now visible on <strong>Find food</strong>. Phone
+            details stay hidden until an NGO claims it. Based on our demo sample
+            NGOs, here are the closest suitable matches:
           </p>
 
           <div className="matches-list">
@@ -219,34 +216,26 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
                 <div style={{ minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <strong>{m.ngo.orgName}</strong>
+                    <span className="veg-chip">Sample NGO</span>
                     <VerificationBadge status={m.ngo.verificationStatus} compact />
                   </div>
                   <div style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-secondary)', marginTop: 4 }}>
-                    {m.distanceKm.toFixed(1)} km (~{m.estimatedDriveMins} min) · Capacity {m.ngo.capacityKg} kg · {m.reasons[0] || m.warnings[0]}
+                    {m.reasons.slice(0, 3).join(' · ') || m.warnings[0]}
                   </div>
                 </div>
                 <span className={`match-score-pill ${m.eligible ? '' : 'is-warn'}`}>
-                  {m.score}% match
+                  {m.score}% fit
                 </span>
               </div>
             ))}
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-            <button
-              type="button"
-              className="btn btn--lime"
-              onClick={() => onNavigate({ name: 'detail', id: createdDonation.id })}
-            >
-              View listing &amp; matches
-              <IconArrowRight size={16} />
+            <button type="button" className="btn btn--primary" onClick={() => onNavigate({ name: 'find' })}>
+              Next: find &amp; claim as NGO <IconArrowRight size={16} />
             </button>
-            <button
-              type="button"
-              className="btn btn--secondary"
-              onClick={() => onNavigate({ name: 'find' })}
-            >
-              Browse Find food
+            <button type="button" className="btn btn--secondary" onClick={() => onNavigate({ name: 'detail', id: createdDonation.id })}>
+              View this listing
             </button>
             <button
               type="button"
@@ -274,12 +263,11 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
     <div className="page-transition">
       <section className="page-header">
         <div className="container">
-          <span className="section-kicker">AI-assisted donation listing</span>
-          <h1>Donate surplus food</h1>
+          <span className="section-kicker">Step 1 of demo · Donor</span>
+          <h1>Post surplus food</h1>
           <p>
-            Upload a food photograph for preliminary category, quantity, and
-            handling assessment—then review and edit every detail manually before
-            publishing.
+            Fill out the quick form below so nearby NGOs can see what is
+            available and claim it before the pickup deadline.
           </p>
         </div>
       </section>
@@ -287,106 +275,7 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
       <section className="container" style={{ paddingBottom: 56 }}>
         <div className="donate-layout">
           <form className="form-card" onSubmit={handleSubmit} noValidate>
-            {/* Section 0: AI Food Photo Analysis */}
-            <div className="ai-panel">
-              <div className="ai-panel-head">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <IconSparkles size={18} />
-                  <strong>AI Food Recognition &amp; Preliminary Assessment</strong>
-                </div>
-                <span className={`mono-pill ${aiLiveConfigured ? 'mono-pill--live' : ''}`}>
-                  {aiLiveConfigured ? 'GEMINI VISION READY' : 'HEURISTIC DEMO FALLBACK'}
-                </span>
-              </div>
-
-              <div className="field-row" style={{ alignItems: 'center' }}>
-                <div className="field">
-                  <label htmlFor="ai-photo-hint" className="field-label" style={{ fontSize: 'var(--text-xs)' }}>
-                    Optional photo context <span className="field-hint">Improves fallback cues</span>
-                  </label>
-                  <input
-                    id="ai-photo-hint"
-                    type="text"
-                    className="field-input"
-                    placeholder="e.g., biryani tray, vegan bowls, sourdough bread"
-                    value={photoHint}
-                    onChange={(e) => setPhotoHint(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <input
-                    ref={fileRef}
-                    id="donate-photo-input"
-                    type="file"
-                    accept="image/*"
-                    style={{ display: 'none' }}
-                    onChange={(e) => handlePhotoSelect(e.target.files?.[0])}
-                  />
-                  <button
-                    type="button"
-                    className="btn btn--secondary btn--block"
-                    style={{ marginTop: 22 }}
-                    onClick={() => fileRef.current?.click()}
-                    disabled={analyzing}
-                  >
-                    <IconUpload size={16} />
-                    {analyzing ? 'Analyzing photo...' : photoDataUrl ? 'Replace food photo' : 'Upload food photo'}
-                  </button>
-                </div>
-              </div>
-
-              {errors.photo && <span className="field-error">{errors.photo}</span>}
-
-              {aiResult && (
-                <div className="ai-result-card">
-                  <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
-                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--lime-300)', fontWeight: 700 }}>
-                      {aiResult.engineLabel} · {Math.round(aiResult.confidence * 100)}% est. confidence
-                    </span>
-                    <button
-                      type="button"
-                      id="apply-ai-btn"
-                      className="btn btn--lime btn--sm"
-                      onClick={applyAiSuggestions}
-                    >
-                      Apply suggestions to form
-                    </button>
-                  </div>
-
-                  <div className="ai-result-grid">
-                    <div><span className="fact-label">Suggested name</span><div className="fact-value">{aiResult.suggestedTitle}</div></div>
-                    <div><span className="fact-label">Category / Type</span><div className="fact-value">{CATEGORY_META[aiResult.suggestedCategory].label} ({aiResult.vegType})</div></div>
-                    <div><span className="fact-label">Est. quantity</span><div className="fact-value">{aiResult.estimatedServings} servings (~{aiResult.estimatedWeightKg} kg)</div></div>
-                    <div><span className="fact-label">Storage advice</span><div className="fact-value">{STORAGE_META[aiResult.recommendedStorage].short}</div></div>
-                  </div>
-
-                  <div className="ai-notes-block">
-                    <strong>Spoilage &amp; visual checks:</strong>
-                    <ul>
-                      {aiResult.spoilageSignals.map((s, i) => (
-                        <li key={i}>{s}</li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="ai-notes-block">
-                    <strong>Handling precautions:</strong>
-                    <ul>
-                      {aiResult.storagePrecautions.map((s, i) => (
-                        <li key={i}>{s}</li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="ai-safety-warning">
-                    <IconAlert size={15} />
-                    <span>{aiResult.safetyDisclaimer}</span>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="form-section-title">1. Food details &amp; safety metadata</div>
+            <div className="form-section-title">1. Food basics (required)</div>
 
             <div className="field">
               <label htmlFor="donate-title" className="field-label">Food name *</label>
@@ -394,7 +283,7 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
                 id="donate-title"
                 type="text"
                 className="field-input"
-                placeholder="e.g., Surplus Dal Rice & Roti Trays"
+                placeholder="e.g., Extra Veg Biryani Trays"
                 value={title}
                 onChange={(e) => { setTitle(e.target.value); clearError('title'); }}
                 aria-invalid={Boolean(errors.title)}
@@ -403,11 +292,14 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
             </div>
 
             <div className="field">
-              <label htmlFor="donate-description" className="field-label">Description *</label>
+              <label htmlFor="donate-description" className="field-label">
+                Short description *
+                <span className="field-hint">What is inside and how is it packed?</span>
+              </label>
               <textarea
                 id="donate-description"
                 className="field-textarea"
-                placeholder="Mention dishes included, packaging type, and current holding condition."
+                placeholder="e.g., Fresh rice and curry packed in 2 sealed trays from our lunch event."
                 value={description}
                 onChange={(e) => { setDescription(e.target.value); clearError('description'); }}
                 aria-invalid={Boolean(errors.description)}
@@ -436,24 +328,10 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
                 </select>
               </div>
               <div className="field">
-                <label htmlFor="donate-vegType" className="field-label">Vegetarian / non-veg *</label>
-                <select
-                  id="donate-vegType"
-                  className="field-select"
-                  value={vegType}
-                  onChange={(e) => setVegType(e.target.value as VegClassification)}
-                >
-                  <option value="veg">Vegetarian</option>
-                  <option value="vegan">Vegan (plant-based)</option>
-                  <option value="non-veg">Non-vegetarian</option>
-                  <option value="mixed">Mixed platters</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="field-row">
-              <div className="field">
-                <label htmlFor="donate-servings" className="field-label">Estimated servings *</label>
+                <label htmlFor="donate-servings" className="field-label">
+                  Estimated servings *
+                  <span className="field-hint">Rough count is fine</span>
+                </label>
                 <input
                   id="donate-servings"
                   type="number"
@@ -470,108 +348,16 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
                 />
                 {errors.servings && <span className="field-error">{errors.servings}</span>}
               </div>
-              <div className="field">
-                <label htmlFor="donate-weightKg" className="field-label">Estimated weight (kg) *</label>
-                <input
-                  id="donate-weightKg"
-                  type="number"
-                  step="0.1"
-                  min={0.5}
-                  max={1000}
-                  className="field-input"
-                  value={weightKg}
-                  onChange={(e) => { setWeightKg(e.target.value); clearError('weightKg'); }}
-                />
-                {errors.weightKg && <span className="field-error">{errors.weightKg}</span>}
-              </div>
             </div>
+
+            <div className="form-section-title" style={{ marginTop: 4 }}>2. Pickup area &amp; deadline (required)</div>
 
             <div className="field-row">
               <div className="field">
-                <label htmlFor="donate-storageReq" className="field-label">Storage requirement *</label>
-                <select
-                  id="donate-storageReq"
-                  className="field-select"
-                  value={storageReq}
-                  onChange={(e) => setStorageReq(e.target.value as StorageRequirement)}
-                >
-                  {Object.entries(STORAGE_META).map(([k, m]) => (
-                    <option key={k} value={k}>{m.label}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="field">
-                <label htmlFor="donate-quantityLabel" className="field-label">
-                  Packaging note <span className="field-hint">Optional</span>
+                <label htmlFor="donate-area-preset" className="field-label">
+                  City area *
+                  <span className="field-hint">Used to find nearby NGOs</span>
                 </label>
-                <input
-                  id="donate-quantityLabel"
-                  type="text"
-                  className="field-input"
-                  placeholder="e.g., 3 sealed trays"
-                  value={quantityLabel}
-                  onChange={(e) => setQuantityLabel(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="field">
-              <span className="field-label">Allergen information <span className="field-hint">Select all known/possible</span></span>
-              <div className="chip-bar">
-                {ALLERGEN_OPTIONS.map((al) => (
-                  <button
-                    key={al}
-                    type="button"
-                    className={`filter-chip ${allergens.includes(al) ? 'is-active' : ''}`}
-                    onClick={() => toggleAllergen(al)}
-                    aria-pressed={allergens.includes(al)}
-                  >
-                    {al}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="form-section-title" style={{ marginTop: 6 }}>2. Timing &amp; pickup location</div>
-
-            <div className="field-row">
-              <div className="field">
-                <label htmlFor="donate-preparedAt" className="field-label">Preparation time *</label>
-                <input
-                  id="donate-preparedAt"
-                  type="datetime-local"
-                  className="field-input"
-                  value={preparedAt}
-                  onChange={(e) => setPreparedAt(e.target.value)}
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="donate-windowStart" className="field-label">Pickup window opens *</label>
-                <input
-                  id="donate-windowStart"
-                  type="datetime-local"
-                  className="field-input"
-                  value={pickupWindowStart}
-                  onChange={(e) => setPickupWindowStart(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="field">
-              <label htmlFor="donate-deadline" className="field-label">Safe distribution deadline *</label>
-              <input
-                id="donate-deadline"
-                type="datetime-local"
-                className="field-input"
-                value={deadline}
-                onChange={(e) => { setDeadline(e.target.value); clearError('deadline'); }}
-              />
-              {errors.deadline && <span className="field-error">{errors.deadline}</span>}
-            </div>
-
-            <div className="field-row">
-              <div className="field">
-                <label htmlFor="donate-area-preset" className="field-label">City zone (for NGO matching &amp; map)</label>
                 <select
                   id="donate-area-preset"
                   className="field-select"
@@ -589,78 +375,192 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
                 </select>
               </div>
               <div className="field">
-                <label htmlFor="donate-pickupArea" className="field-label">Public landmark *</label>
+                <label htmlFor="donate-deadline" className="field-label">
+                  Pickup deadline *
+                  <span className="field-hint">Last safe time to collect</span>
+                </label>
                 <input
-                  id="donate-pickupArea"
-                  type="text"
+                  id="donate-deadline"
+                  type="datetime-local"
                   className="field-input"
-                  value={pickupArea}
-                  onChange={(e) => { setPickupArea(e.target.value); clearError('pickupArea'); }}
+                  value={deadline}
+                  onChange={(e) => { setDeadline(e.target.value); clearError('deadline'); }}
+                  aria-invalid={Boolean(errors.deadline)}
                 />
-                {errors.pickupArea && <span className="field-error">{errors.pickupArea}</span>}
+                {errors.deadline && <span className="field-error">{errors.deadline}</span>}
               </div>
             </div>
 
-            <div className="field">
-              <label htmlFor="donate-pickupAddress" className="field-label">
-                Exact pickup gate / address <span className="field-hint">Private until accepted</span>
-              </label>
-              <input
-                id="donate-pickupAddress"
-                type="text"
-                className="field-input"
-                placeholder="Gate number, floor, or desk instructions"
-                value={pickupAddress}
-                onChange={(e) => setPickupAddress(e.target.value)}
-              />
-            </div>
-
-            <div className="form-section-title" style={{ marginTop: 6 }}>3. Donor details (contact hidden until accepted)</div>
+            <div className="form-section-title" style={{ marginTop: 4 }}>3. Your contact details (hidden until claimed)</div>
 
             <div className="field-row">
               <div className="field">
-                <label htmlFor="donate-donorName" className="field-label">Donor / organization *</label>
+                <label htmlFor="donate-donorName" className="field-label">Donor / canteen / event name *</label>
                 <input
                   id="donate-donorName"
                   type="text"
                   className="field-input"
+                  placeholder="e.g., West Hostel Mess"
                   value={donorName}
                   onChange={(e) => { setDonorName(e.target.value); clearError('donorName'); }}
+                  aria-invalid={Boolean(errors.donorName)}
                 />
                 {errors.donorName && <span className="field-error">{errors.donorName}</span>}
               </div>
               <div className="field">
-                <label htmlFor="donate-donorType" className="field-label">Organization type</label>
-                <select
-                  id="donate-donorType"
-                  className="field-select"
-                  value={donorType}
-                  onChange={(e) => setDonorType(e.target.value)}
-                >
-                  <option>College canteen</option>
-                  <option>College event</option>
-                  <option>Restaurant</option>
-                  <option>Hotel banquet</option>
-                  <option>Local bakery</option>
-                  <option>Event organizer</option>
-                </select>
+                <label htmlFor="donate-donorContact" className="field-label">
+                  Phone or email *
+                  <span className="field-hint">Private until claimed</span>
+                </label>
+                <input
+                  id="donate-donorContact"
+                  type="text"
+                  className="field-input"
+                  placeholder="+91 98XXX XXXXX or email"
+                  value={donorContact}
+                  onChange={(e) => { setDonorContact(e.target.value); clearError('donorContact'); }}
+                  aria-invalid={Boolean(errors.donorContact)}
+                />
+                {errors.donorContact && <span className="field-error">{errors.donorContact}</span>}
               </div>
             </div>
 
-            <div className="field">
-              <label htmlFor="donate-donorContact" className="field-label">
-                Phone or email * <span className="field-hint">Private until accepted</span>
-              </label>
-              <input
-                id="donate-donorContact"
-                type="text"
-                className="field-input"
-                placeholder="+91 98XXX XXXXX or name@example.org"
-                value={donorContact}
-                onChange={(e) => { setDonorContact(e.target.value); clearError('donorContact'); }}
-              />
-              {errors.donorContact && <span className="field-error">{errors.donorContact}</span>}
+            {/* Optional AI Photo Helper */}
+            <div className="ai-panel">
+              <div className="ai-panel-head">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <IconSparkles size={17} />
+                  <strong>Optional photo helper (draft suggestion only)</strong>
+                </div>
+                <span className={`mono-pill ${aiLiveConfigured ? 'mono-pill--live' : ''}`}>
+                  {aiLiveConfigured ? 'Live AI key active' : 'Demo mode — not live AI'}
+                </span>
+              </div>
+              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-secondary)' }}>
+                Upload a food photo to get a draft name, category, and storage
+                note. You must review every suggestion and inspect the food
+                yourself.
+              </p>
+              <div className="field-row" style={{ alignItems: 'end' }}>
+                <div className="field">
+                  <label htmlFor="ai-photo-hint" className="field-label" style={{ fontSize: 'var(--text-xs)' }}>
+                    Optional photo note
+                  </label>
+                  <input
+                    id="ai-photo-hint"
+                    type="text"
+                    className="field-input"
+                    placeholder="e.g., biryani tray, sourdough bread"
+                    value={photoHint}
+                    onChange={(e) => setPhotoHint(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <input
+                    ref={fileRef}
+                    id="donate-photo-input"
+                    type="file"
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={(e) => handlePhotoSelect(e.target.files?.[0])}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn--secondary btn--block"
+                    onClick={() => fileRef.current?.click()}
+                    disabled={analyzing}
+                  >
+                    <IconUpload size={16} />
+                    {analyzing ? 'Checking photo...' : photoDataUrl ? 'Change photo' : 'Upload food photo'}
+                  </button>
+                </div>
+              </div>
+              {errors.photo && <span className="field-error">{errors.photo}</span>}
+
+              {aiResult && (
+                <div className="ai-result-card">
+                  <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
+                    <span style={{ fontSize: 'var(--text-xs)', color: 'var(--forest-800)', fontWeight: 700 }}>
+                      {aiResult.engineLabel}
+                    </span>
+                    <button type="button" id="apply-ai-btn" className="btn btn--lime btn--sm" onClick={applyAiSuggestions}>
+                      Use draft in form
+                    </button>
+                  </div>
+                  <div className="ai-result-grid">
+                    <div><span className="fact-label">Suggested name</span><div className="fact-value">{aiResult.suggestedTitle}</div></div>
+                    <div><span className="fact-label">Suggested category</span><div className="fact-value">{CATEGORY_META[aiResult.suggestedCategory].label}</div></div>
+                    <div><span className="fact-label">Est. servings</span><div className="fact-value">{aiResult.estimatedServings} (~{aiResult.estimatedWeightKg} kg)</div></div>
+                    <div><span className="fact-label">Storage note</span><div className="fact-value">{STORAGE_META[aiResult.recommendedStorage].short}</div></div>
+                  </div>
+                  <div className="ai-safety-warning">
+                    <IconAlert size={15} />
+                    <span>Draft suggestion only — a photo cannot prove food is safe. Please inspect the food manually before sharing.</span>
+                  </div>
+                </div>
+              )}
             </div>
+
+            {/* Optional Extra Details */}
+            <details className="tech-details" style={{ boxShadow: 'none' }}>
+              <summary>Optional details (allergens, storage, exact gate, weight)</summary>
+              <div className="tech-details-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div className="field-row">
+                  <div className="field">
+                    <label htmlFor="donate-weightKg" className="field-label">Estimated weight (kg)</label>
+                    <input id="donate-weightKg" type="number" step="0.1" min={0.5} className="field-input" value={weightKg} onChange={(e) => setWeightKg(e.target.value)} />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="donate-storageReq" className="field-label">Storage type</label>
+                    <select id="donate-storageReq" className="field-select" value={storageReq} onChange={(e) => setStorageReq(e.target.value as StorageRequirement)}>
+                      {Object.entries(STORAGE_META).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}
+                    </select>
+                  </div>
+                </div>
+                <div className="field-row">
+                  <div className="field">
+                    <label htmlFor="donate-pickupArea" className="field-label">Public landmark label</label>
+                    <input id="donate-pickupArea" type="text" className="field-input" value={pickupArea} onChange={(e) => setPickupArea(e.target.value)} />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="donate-pickupAddress" className="field-label">Exact gate / room (private)</label>
+                    <input id="donate-pickupAddress" type="text" className="field-input" placeholder="Shown only after claimed" value={pickupAddress} onChange={(e) => setPickupAddress(e.target.value)} />
+                  </div>
+                </div>
+                <div className="field-row">
+                  <div className="field">
+                    <label htmlFor="donate-preparedAt" className="field-label">Prepared time</label>
+                    <input id="donate-preparedAt" type="datetime-local" className="field-input" value={preparedAt} onChange={(e) => setPreparedAt(e.target.value)} />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="donate-windowStart" className="field-label">Pickup opens at</label>
+                    <input id="donate-windowStart" type="datetime-local" className="field-input" value={pickupWindowStart} onChange={(e) => setPickupWindowStart(e.target.value)} />
+                  </div>
+                </div>
+                <div className="field-row">
+                  <div className="field">
+                    <label htmlFor="donate-donorType" className="field-label">Donor type</label>
+                    <select id="donate-donorType" className="field-select" value={donorType} onChange={(e) => setDonorType(e.target.value)}>
+                      <option>College canteen</option><option>College event</option><option>Restaurant</option><option>Local bakery</option><option>Event organizer</option>
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label htmlFor="donate-quantityLabel" className="field-label">Packaging note</label>
+                    <input id="donate-quantityLabel" type="text" className="field-input" placeholder="e.g., 2 sealed trays" value={quantityLabel} onChange={(e) => setQuantityLabel(e.target.value)} />
+                  </div>
+                </div>
+                <div className="field">
+                  <span className="field-label">Possible allergens</span>
+                  <div className="chip-bar">
+                    {ALLERGEN_OPTIONS.map((al) => (
+                      <button key={al} type="button" className={`filter-chip ${allergens.includes(al) ? 'is-active' : ''}`} onClick={() => toggleAllergen(al)}>
+                        {al}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </details>
 
             <div className="field">
               <label className="checkbox-card" htmlFor="donate-safetyConfirmed">
@@ -671,32 +571,26 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
                   onChange={(e) => { setSafetyConfirmed(e.target.checked); clearError('safetyConfirmed'); }}
                 />
                 <span>
-                  I confirm I have manually inspected this food and believe it has
-                  been stored safely under applicable guidelines. I understand
-                  neither FoodBridge nor any AI photo preview certifies food safety.
+                  <strong>Required safety check:</strong> I believe this food has
+                  been stored and handled safely under local food-safety rules.
+                  I understand FoodBridge does not inspect, certify, or guarantee
+                  food safety.
                 </span>
               </label>
-              {errors.safetyConfirmed && <span className="field-error">{errors.safetyConfirmed}</span>}
+              {errors.safetyConfirmed && <span className="field-error" role="alert">{errors.safetyConfirmed}</span>}
             </div>
 
-            {errors.submit && (
-              <div className="alert-banner alert-banner--error" role="alert">{errors.submit}</div>
-            )}
+            {errors.submit && <div className="alert-banner alert-banner--error" role="alert">{errors.submit}</div>}
 
-            <button
-              type="submit"
-              id="donate-submit-btn"
-              className="btn btn--lime btn--lg btn--block"
-              disabled={submitting}
-            >
-              {submitting ? 'Publishing & matching NGOs...' : 'Publish & find best NGO matches'}
+            <button type="submit" id="donate-submit-btn" className="btn btn--primary btn--lg btn--block" disabled={submitting}>
+              {submitting ? 'Posting donation...' : 'Post donation'}
               {!submitting && <IconArrowRight size={18} />}
             </button>
           </form>
 
-          <aside className="donate-aside" aria-label="Live card preview">
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem', fontWeight: 700, color: 'var(--lime-400)', textTransform: 'uppercase', letterSpacing: '0.09em' }}>
-              Live listing preview
+          <aside className="donate-aside" aria-label="Live listing preview">
+            <div style={{ fontSize: 'var(--text-xs)', fontWeight: 800, color: 'var(--forest-700)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+              Card preview
             </div>
             <div className="donation-card" style={{ pointerEvents: 'none' }}>
               <div className="donation-media">
@@ -709,7 +603,7 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
                 <div className="donation-media-scrim" aria-hidden="true" />
                 <div className="donation-media-badges">
                   <span className="badge badge--available"><span className="badge-dot" />Available</span>
-                  <span className="badge badge--code">PREVIEW</span>
+                  <span className="badge badge--code">Preview</span>
                 </div>
               </div>
               <div className="donation-body">
@@ -717,11 +611,11 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
                   <span className="category-chip" style={{ background: previewMeta.bg, color: previewMeta.text }}>
                     {previewMeta.shortLabel}
                   </span>
-                  <span className="servings-pill">{servings || '—'} meals · {weightKg || '—'} kg</span>
+                  <span className="servings-pill">{servings || '—'} servings</span>
                 </div>
-                <h3 className="donation-title">{title.trim() || 'Your surplus food listing'}</h3>
+                <h3 className="donation-title">{title.trim() || 'Your food listing title'}</h3>
                 <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-secondary)' }}>
-                  {pickupArea || 'Pickup area'} · {STORAGE_META[storageReq].short}
+                  {pickupArea || 'Pickup area appears here'}
                 </p>
               </div>
             </div>
@@ -729,20 +623,16 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
             <div className="safety-banner" style={{ padding: 16 }}>
               <div className="safety-banner-icon" style={{ width: 34, height: 34 }}><IconLock size={16} /></div>
               <div>
-                <h3>Contact privacy enforced</h3>
-                <p>Donor contact info and exact gate directions stay hidden on public pages until an NGO accepts.</p>
+                <h3>Contacts stay private</h3>
+                <p>Only the general pickup area is shown publicly. Phone, email, and gate directions unlock after an NGO claims it.</p>
               </div>
             </div>
 
             <div className="safety-banner" style={{ padding: 16 }}>
               <div className="safety-banner-icon" style={{ width: 34, height: 34 }}><IconShield size={16} /></div>
               <div>
-                <h3>About AI photo analysis</h3>
-                <p>
-                  {aiLiveConfigured
-                    ? 'Backend Gemini Vision API is configured. Keys stay securely on the server.'
-                    : 'No GEMINI_API_KEY configured — using honest local pixel/keyword demo heuristics. See .env.example to enable live Vision AI.'}
-                </p>
+                <h3>Safety reminder</h3>
+                <p>FoodBridge does not inspect or certify food. Donors remain responsible for local food-safety rules.</p>
               </div>
             </div>
           </aside>

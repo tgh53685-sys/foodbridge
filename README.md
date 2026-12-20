@@ -92,17 +92,22 @@ When no backend is reachable, FoodBridge automatically runs in **`LOCAL DEMO MOD
 
 ---
 
-## Hackathon Judge Pitch Guide (~3 Minutes)
+## Hackathon Judge Pitch Guide (~1–2 Minutes)
 
-- **Problem:** College fests, canteens, and restaurants discard edible surplus because coordinating trustworthy last-mile NGO pickups takes too long.
-- **Solution:** **FoodBridge** automates surplus intake, dietary-safe NGO matching, multi-stop route optimization, and verified pickup handoffs in one platform.
-- **Live Demo Sequence:**
-  1. **Overview (`#/`):** Highlight the Three.js 3D food-sharing diorama, live telemetry, notification strip, and 3 innovation cards.
-  2. **Donate AI (`#/donate`):** Upload any food photo → show preliminary AI/heuristic assessment + mandatory human-inspection notice → publish → inspect ranked NGO matches.
-  3. **Routes (`#/routes`):** Show the interactive city map reordering urgent pickups (`FB-103`, `FB-104`, `FB-101`, `FB-102`) and saving ~6.2 km via 2-opt optimization.
-  4. **Track & OTP (`#/donation/fb-demo-106`):** Show private-until-accepted contacts, 7-stage lifecycle tracker, and verify pickup OTP **`482 910`**.
-  5. **Admin (`#/auth` → Admin Demo):** Show unverified vs. verified org moderation, complaints queue, and risk flags.
-  6. **Impact (`#/impact`):** Review real database sums and transparent environmental estimate labels.
+- **Problem:** College fests, canteens, and restaurants discard good surplus food because finding a suitable nearby NGO and arranging pickup quickly is hard.
+- **Solution:** **FoodBridge** (warm cream & forest-green demo with a lightweight 3D hero scene) helps donors post surplus food, lets NGOs see why nearby listings fit and claim them, finds a shorter pickup order, and records the handoff step by step.
+- **1-Minute Demo Flow:**
+  1. **Home (`#/`):** Click **I'm a donor** or **I'm an NGO** inside **Try the demo**. Note the top banner clearly marks sample data and simulated features.
+  2. **Donate (`#/donate`):** Fill in the core food fields (or try the optional photo helper — clearly labeled as a draft suggestion requiring human check) and confirm the required food-safety box.
+  3. **Find food (`#/find`):** Browse open sample listings, filter by dietary type or deadline, and inspect plain-English match reasons.
+  4. **Details & Demo Handoff (`#/donation/fb-demo-106`):** Show donor contact privacy before claiming, the 7-step progress timeline, and confirm the **demo handoff code `482 910`** (no real SMS is sent).
+  5. **Pickup order (`#/routes`):** Compare original order vs. shorter pickup order on the simulated map.
+  6. **Impact (`#/impact`):** Review live totals labeled clearly as demo estimates (plus optional Donor/NGO/Admin views under **Auth**).
+
+## What Is Genuinely Functional vs. Simulated
+
+- **Genuinely functional:** Posting/filtering listings, required safety confirmation, donor contact hiding until claimed, plain-English NGO match scoring (strict veg/non-veg filtering), shorter pickup-order calculation, 7-step status updates with timestamps, demo handoff code check, persistence (local SQLite server when running `npm run server`, or browser `localStorage` otherwise), Reset demo, and Admin verification/report actions.
+- **Simulated / demo only:** Sample listings and sample organizations, impact & CO₂e/water estimates, simulated SMS/alert log, pickup handoff codes (no real SMS sent), map positions & travel-time estimates (no live GPS/traffic), and default photo suggestion helper (unless a server-side `GEMINI_API_KEY` is added).
 
 ---
 

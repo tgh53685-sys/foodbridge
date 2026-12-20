@@ -47,9 +47,9 @@ export const ResetModal: React.FC<ResetModalProps> = ({
         </div>
 
         <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-secondary)', lineHeight: 1.6 }}>
-          This restores the original 8 sample donations with fresh pickup deadlines
-          and clears any listings or claims saved in your browser. Handy for
-          starting a clean hackathon presentation run.
+          This restores the original 8 sample food listings with fresh pickup deadlines,
+          resets the simulated alert log and counters, and clears any listings or claims
+          you added during this demo run.
         </p>
 
         <div className="modal-footer">

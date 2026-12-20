@@ -115,7 +115,7 @@ function heuristicAnalyze({ fileName = '', hint = '', width = 0, height = 0, sta
 
   return {
     engine: 'heuristic-demo',
-    engineLabel: 'Heuristic Demo Fallback (GEMINI_API_KEY not configured)',
+    engineLabel: 'Draft photo suggestion (demo — not live AI)',
     suggestedTitle: title,
     suggestedCategory: category,
     vegType,
@@ -125,7 +125,7 @@ function heuristicAnalyze({ fileName = '', hint = '', width = 0, height = 0, sta
     spoilageSignals,
     visualNotes: [
       ...visualNotes,
-      'This fallback combines filename cues and basic pixel color/contrast checks. Configure GEMINI_API_KEY on the backend to enable live multimodal vision AI.',
+      'This draft uses simple filename keywords and basic photo colors — not live AI vision. Always edit details and inspect the food in person.',
     ],
     storagePrecautions: STORAGE_TIPS[recommendedStorage] || STORAGE_TIPS.hot_holding,
     recommendedStorage,

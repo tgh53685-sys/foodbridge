@@ -56,11 +56,12 @@ export const FindFoodPage: React.FC<FindFoodPageProps> = ({
     <div className="page-transition">
       <section className="page-header">
         <div className="container">
-          <span className="section-kicker">Browse &amp; prioritize surplus food</span>
-          <h1>Find food nearby</h1>
+          <span className="section-kicker">Step 2 of demo · NGO</span>
+          <h1>Find available food</h1>
           <p>
-            Urgent donations closing within 2.5 hours are prioritized automatically.
-            Expired donations are blocked from redistribution.
+            Browse sample donations and open any card to see why it fits an NGO.
+            Donor contact details stay hidden until a listing is claimed, and
+            items past their deadline are closed.
           </p>
         </div>
       </section>
@@ -74,25 +75,26 @@ export const FindFoodPage: React.FC<FindFoodPageProps> = ({
           <div className="filter-row">
             <div className="search-wrap">
               <IconSearch size={18} />
+              <label htmlFor="find-search" className="sr-only">Search donations</label>
               <input
                 id="find-search"
                 type="search"
                 className="field-input"
-                placeholder="Search title, code, area, donor, or allergen..."
+                placeholder="Search food name, area, or donor..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
             </div>
-            <select id="find-status" className="field-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}>
+            <select id="find-status" aria-label="Filter by availability" className="field-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}>
               <option value="all">All statuses ({donations.length})</option>
-              <option value="urgent">Urgent priority ({urgentCount})</option>
+              <option value="urgent">Pickup soon ({urgentCount})</option>
               <option value="available">Available</option>
-              <option value="claimed">Claimed / In transit</option>
+              <option value="claimed">Claimed / awaiting pickup</option>
               <option value="completed">Completed</option>
-              <option value="expired">Expired (blocked)</option>
+              <option value="expired">Past deadline (closed)</option>
             </select>
             <button type="button" className="btn btn--secondary btn--sm" onClick={() => onNavigate({ name: 'routes' })}>
-              Plan multi-stop route →
+              Plan shorter pickup order →
             </button>
           </div>
 
@@ -104,20 +106,20 @@ export const FindFoodPage: React.FC<FindFoodPageProps> = ({
               </button>
             ))}
             <button type="button" className={`filter-chip ${vegOnly ? 'is-active' : ''}`} onClick={() => setVegOnly((v) => !v)}>
-              Veg / Vegan only
+              Vegetarian / Vegan only
             </button>
           </div>
         </div>
 
-        <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)', marginBottom: 16 }}>
-          Showing {filtered.length} of {donations.length} listings
+        <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)', marginBottom: 16, fontWeight: 600 }}>
+          Showing {filtered.length} of {donations.length} listings (sample items are tagged “Sample”)
         </p>
 
         {filtered.length === 0 ? (
           <div className="state-panel">
             <div className="state-panel-icon"><IconBox size={26} /></div>
-            <h2>No matching donations</h2>
-            <p>Adjust your search or filters, or post a new surplus donation.</p>
+            <h2>No matching listings</h2>
+            <p>Clear your filters or post a new food donation.</p>
             <button type="button" className="btn btn--secondary" onClick={() => { setQuery(''); setCategory('all'); setStatusFilter('all'); setVegOnly(false); }}>
               Clear filters
             </button>

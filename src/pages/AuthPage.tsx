@@ -197,23 +197,23 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   </div>
                 )}
               </div>
-              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--orange-400)' }}>
-                New accounts always begin with <strong>Unverified</strong> status until approved by an Admin. Self-registration cannot assign Admin access.
+              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--orange-600)', fontWeight: 600 }}>
+                New accounts always begin as <strong>Unverified</strong> until approved by an Admin.
               </p>
             </>
           )}
 
-          <button type="submit" id="auth-submit-btn" className="btn btn--lime btn--lg btn--block" disabled={busy}>
+          <button type="submit" id="auth-submit-btn" className="btn btn--primary btn--lg btn--block" disabled={busy}>
             {busy ? 'Please wait...' : tab === 'login' ? 'Sign in' : 'Create account'}
           </button>
         </form>
 
         <aside className="card-panel" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
-            <span className="section-kicker" style={{ marginBottom: 4 }}>Hackathon quick demo accounts</span>
-            <h2 style={{ fontSize: '1.25rem' }}>Switch between Donor, NGO &amp; Admin</h2>
+            <span className="section-kicker" style={{ marginBottom: 4 }}>Sample demo accounts</span>
+            <h2 style={{ fontSize: '1.25rem' }}>Try Donor, NGO, or Admin</h2>
             <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-secondary)', marginTop: 4 }}>
-              In live backend mode, passwords are verified against `scrypt` hashes in SQLite. Click any card below to fill &amp; sign in immediately for demo testing:
+              These are sample accounts created for the hackathon demo. Click any card below to sign in right away:
             </p>
           </div>
 
@@ -260,8 +260,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           <div className="safety-banner" style={{ padding: 14 }}>
             <div className="safety-banner-icon" style={{ width: 32, height: 32 }}><IconShield size={15} /></div>
             <div>
-              <h3 style={{ fontSize: 'var(--text-xs)' }}>Honest security note</h3>
-              <p>Demo passwords are shown solely for hackathon judging. Never reuse demo credentials in a real deployment.</p>
+              <h3 style={{ fontSize: 'var(--text-xs)' }}>Demo accounts only</h3>
+              <p>These passwords are shown only so judges can explore each role. Do not enter real personal passwords here.</p>
             </div>
           </div>
         </aside>

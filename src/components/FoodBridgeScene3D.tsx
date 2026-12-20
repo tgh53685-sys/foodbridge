@@ -52,11 +52,11 @@ export const FoodBridgeScene3D: React.FC = () => {
     camera.position.set(0, 4.9, 10.6);
     camera.lookAt(0, 0.45, 0);
 
-    // Moody high-contrast studio lighting for dark ops stage
-    const hemi = new THREE.HemisphereLight(0xd9f6b4, 0x0b1f18, 0.95);
+    // Warm studio lighting for cream & green hero stage
+    const hemi = new THREE.HemisphereLight(0xfffaf0, 0xc3d9b1, 1.2);
     scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xfff4df, 1.85);
+    const keyLight = new THREE.DirectionalLight(0xfff3de, 1.55);
     keyLight.position.set(5.5, 9.5, 6.5);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(1024, 1024);
@@ -70,50 +70,36 @@ export const FoodBridgeScene3D: React.FC = () => {
     keyLight.shadow.bias = -0.0005;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x9be055, 1.15);
+    const rimLight = new THREE.DirectionalLight(0xaef06c, 0.55);
     rimLight.position.set(-6, 4.5, -5);
     scene.add(rimLight);
-
-    const orangeRim = new THREE.DirectionalLight(0xf28c4b, 0.65);
-    orangeRim.position.set(6, 2.5, -4);
-    scene.add(orangeRim);
 
     const root = new THREE.Group();
     root.rotation.y = -0.18;
     scene.add(root);
 
-    // Shared matte clay-like materials tuned for dark stage contrast
-    const mat = (color: number, roughness = 0.68, metalness = 0.04) =>
+    // Friendly matte clay-like materials
+    const mat = (color: number, roughness = 0.72, metalness = 0.02) =>
       new THREE.MeshStandardMaterial({ color, roughness, metalness });
 
-    const creamMat = mat(0xeaf0ea, 0.72);
-    const sageBaseMat = mat(0x163127, 0.8);
-    const soilMat = mat(0x0c1b15, 0.88);
-    const forestMat = mat(0x1e4c3c, 0.62);
-    const forestLightMat = mat(0x2fb074, 0.6);
-    const limeMat = new THREE.MeshStandardMaterial({
-      color: 0x9be055,
-      emissive: 0x4e8c18,
-      emissiveIntensity: 0.45,
+    const creamMat = mat(0xfaf4e8, 0.78);
+    const sageBaseMat = mat(0xd8e6c8, 0.85);
+    const soilMat = mat(0xc4b396, 0.9);
+    const forestMat = mat(0x133a2b, 0.65);
+    const forestLightMat = mat(0x27634f, 0.68);
+    const limeMat = mat(0x88cf42, 0.5);
+    const orangeMat = mat(0xe87a3a, 0.55);
+    const kraftMat = mat(0xd7a872, 0.82);
+    const kraftDarkMat = mat(0xb5834d, 0.84);
+    const warmWindowMat = new THREE.MeshStandardMaterial({
+      color: 0xffd27a,
+      emissive: 0xffa83c,
+      emissiveIntensity: 0.48,
       roughness: 0.35,
     });
-    const orangeMat = new THREE.MeshStandardMaterial({
-      color: 0xf28c4b,
-      emissive: 0x8a380c,
-      emissiveIntensity: 0.28,
-      roughness: 0.45,
-    });
-    const kraftMat = mat(0xdca96e, 0.75);
-    const kraftDarkMat = mat(0x9f703d, 0.82);
-    const warmWindowMat = new THREE.MeshStandardMaterial({
-      color: 0xffdf94,
-      emissive: 0xffa638,
-      emissiveIntensity: 0.95,
-      roughness: 0.25,
-    });
-    const tomatoMat = mat(0xe55644, 0.4);
-    const carrotMat = mat(0xf48435, 0.52);
-    const leafMat = mat(0x52c45a, 0.58);
+    const tomatoMat = mat(0xdc4c3a, 0.42);
+    const carrotMat = mat(0xee782d, 0.58);
+    const leafMat = mat(0x4ea03c, 0.65);
 
     // ---------- Floating Island Base ----------
     const islandTop = new THREE.Mesh(
@@ -132,14 +118,6 @@ export const FoodBridgeScene3D: React.FC = () => {
     islandRim.scale.set(1.22, 1, 0.68);
     islandRim.position.y = -0.72;
     root.add(islandRim);
-
-    // Subtle lime locator ring around base perimeter
-    const ringGeo = new THREE.TorusGeometry(4.42, 0.035, 10, 80);
-    const ringMesh = new THREE.Mesh(ringGeo, limeMat);
-    ringMesh.rotation.x = Math.PI / 2;
-    ringMesh.scale.set(1.22, 0.68, 1);
-    ringMesh.position.y = -0.02;
-    root.add(ringMesh);
 
     // Soft cream path strip connecting hubs
     const pathCurve = new THREE.QuadraticBezierCurve3(

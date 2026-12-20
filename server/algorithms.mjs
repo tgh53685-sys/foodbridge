@@ -55,13 +55,13 @@ export function matchNgosForDonation(donation, users, now = Date.now()) {
       let distanceScore = 0;
       if (distanceKm <= 2) {
         distanceScore = 30;
-        reasons.push(`Very close pickup (${distanceKm.toFixed(1)} km, ~${estimatedDriveMins} min)`);
+        reasons.push(`Nearby (${distanceKm.toFixed(1)} km, ~${estimatedDriveMins} min est.)`);
       } else if (distanceKm <= maxDist) {
         distanceScore = Math.round(30 - ((distanceKm - 2) / (maxDist - 2)) * 18);
-        reasons.push(`Within service radius (${distanceKm.toFixed(1)} km / ${maxDist} km max)`);
+        reasons.push(`Within pickup area (${distanceKm.toFixed(1)} km)`);
       } else {
         distanceScore = Math.max(2, Math.round(12 - (distanceKm - maxDist) * 1.5));
-        warnings.push(`Outside preferred ${maxDist} km radius (${distanceKm.toFixed(1)} km)`);
+        warnings.push(`Outside usual ${maxDist} km area (${distanceKm.toFixed(1)} km)`);
       }
 
       // 2. Capacity & demand score (0..22)
@@ -70,10 +70,10 @@ export function matchNgosForDonation(donation, users, now = Date.now()) {
       if (cap >= weightKg) {
         const fitRatio = weightKg / cap;
         capacityScore = fitRatio >= 0.35 ? 22 : 18;
-        reasons.push(`Capacity covers ${weightKg} kg batch (${cap} kg available)`);
+        reasons.push(`Has enough capacity (${weightKg} kg of ${cap} kg space)`);
       } else {
         capacityScore = Math.max(4, Math.round((cap / weightKg) * 16));
-        warnings.push(`Batch (${weightKg} kg) exceeds listed capacity (${cap} kg)`);
+        warnings.push(`Batch (${weightKg} kg) is larger than capacity (${cap} kg)`);
       }
 
       // 3. Dietary compatibility (0..22)
@@ -83,21 +83,21 @@ export function matchNgosForDonation(donation, users, now = Date.now()) {
       let dietaryScore = 0;
       if (vegConflict) {
         dietaryScore = 0;
-        warnings.push('Does not list non-vegetarian meals in dietary preferences');
+        warnings.push('Only accepts vegetarian or vegan food');
       } else if (acceptsCategory) {
         dietaryScore = 22;
-        reasons.push(`Matches dietary profile (${donation.category})`);
+        reasons.push(`Accepts ${donation.category} meals`);
       } else {
         dietaryScore = 8;
-        warnings.push(`Prefers ${prefs.join(', ') || 'other categories'}`);
+        warnings.push(`Usually prefers ${prefs.join(', ') || 'other food types'}`);
       }
 
       // 4. Pickup availability (0..14)
       let availabilityScore = ngo.pickupAvailable ? 14 : 3;
       if (ngo.pickupAvailable) {
-        reasons.push('Pickup volunteer/vehicle currently available');
+        reasons.push('Pickup helper ready');
       } else {
-        warnings.push('Currently marked unavailable for immediate pickup');
+        warnings.push('No pickup helper free right now');
       }
 
       // 5. Urgency & trust priority (0..12)
@@ -105,21 +105,21 @@ export function matchNgosForDonation(donation, users, now = Date.now()) {
       if (urgent) {
         if (ngo.pickupAvailable && estimatedDriveMins + 10 <= Math.max(minsLeft, 15)) {
           urgencyScore = 12;
-          reasons.push(`Can collect within urgent ${minsLeft}m window`);
+          reasons.push(`Can arrive before the ${minsLeft} min deadline`);
         } else {
           urgencyScore = 3;
-          warnings.push(`Tight ${minsLeft}m deadline vs ~${estimatedDriveMins}m drive`);
+          warnings.push(`Tight ${minsLeft} min deadline vs ~${estimatedDriveMins} min drive`);
         }
       } else if (ngo.verificationStatus === 'verified') {
         urgencyScore = 10;
       }
 
       if (ngo.verificationStatus === 'verified') {
-        reasons.push('Verified NGO profile');
+        reasons.push('Verified (sample)');
       } else if (ngo.verificationStatus === 'pending') {
-        warnings.push('Verification pending admin review');
+        warnings.push('Waiting for admin review (sample)');
       } else {
-        warnings.push('Unverified organization');
+        warnings.push('Unverified sample org');
       }
 
       const rawScore = distanceScore + capacityScore + dietaryScore + availabilityScore + urgencyScore;
@@ -171,7 +171,7 @@ export function optimizePickupRoute(ngo, selectedDonations, now = Date.now()) {
       savedMinutes: 0,
       orderedPoints: [{ label: ngo.orgName, kind: 'start', lat: ngo.location.lat, lng: ngo.location.lng }],
       isSimulated: true,
-      disclaimer: 'Simulated straight-line Haversine + 2-opt route model (urban average ~24 km/h). Not live GPS traffic.',
+      disclaimer: 'Demo estimate only: straight-line distances (~24 km/h city speed + 6 min per pickup). Not live GPS or traffic.',
     };
   }
 
@@ -287,6 +287,6 @@ export function optimizePickupRoute(ngo, selectedDonations, now = Date.now()) {
     orderedPoints,
     isSimulated: true,
     disclaimer:
-      'Simulated Haversine + urgency-weighted 2-opt route model (~24 km/h urban avg, +6m dwell per pickup). Not live GPS traffic.',
+      'Demo estimate only: straight-line distances (~24 km/h city speed + 6 min per pickup). Not live GPS or traffic.',
   };
 }

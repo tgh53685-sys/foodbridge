@@ -354,10 +354,10 @@ export function App() {
     persistLocal({
       donations: nextDonations,
       activity: [{ id: `ac-${Date.now()}`, type: 'claimed', donationId, title: target.title, actor: claimInfo.organizationName, servings: target.servings, timestamp: nowIso }, ...activity],
-      notifications: [{ id: `nc-${Date.now()}`, audience: 'all', category: 'claims', level: 'warning', title: `Pickup OTP issued: ${target.code}`, message: `[SIMULATED SMS] Claimed by ${claimInfo.organizationName}. 6-digit handoff OTP generated.`, donationId, timestamp: nowIso, read: false }, ...notifications],
+      notifications: [{ id: `nc-${Date.now()}`, audience: 'all', category: 'claims', level: 'warning', title: `Demo handoff code ready (${target.code})`, message: `Sample alert (no real SMS sent): claimed by ${claimInfo.organizationName}. 6-digit demo pickup code generated.`, donationId, timestamp: nowIso, read: false }, ...notifications],
     });
     setClaimTarget(null);
-    addToast(`${target.code} accepted! Contact & pickup OTP unlocked.`, 'success');
+    addToast(`${target.code} claimed! Contact details & demo handoff code unlocked.`, 'success');
     navigate({ name: 'detail', id: donationId });
   }, [apiBase, apiMode, loadFromApi, donations, activity, notifications, currentUser, persistLocal, addToast, navigate]);
 
@@ -543,11 +543,11 @@ export function App() {
     if (apiBase !== null && apiMode === 'sqlite-api') {
       await apiFetch(apiBase, '/api/notifications', { method: 'DELETE' });
       await loadFromApi(apiBase);
-      addToast('Notification log cleared.', 'info');
+      addToast('Simulated alert log cleared.', 'info');
       return;
     }
     persistLocal({ notifications: [] });
-    addToast('Notification log cleared.', 'info');
+    addToast('Simulated alert log cleared.', 'info');
   }, [apiBase, apiMode, loadFromApi, persistLocal, addToast]);
 
   const handleResetDemo = useCallback(async () => {
@@ -557,7 +557,7 @@ export function App() {
       setCurrentUser(null);
       await loadFromApi(apiBase);
       setResetOpen(false);
-      addToast('SQLite demo database reset to defaults.', 'info');
+      addToast('Local server demo data restored to original 8 sample listings.', 'info');
       return;
     }
     const fresh = resetLocalSnapshot();
@@ -570,7 +570,7 @@ export function App() {
     setStorageError(fresh.storageError);
     setCurrentUser(null);
     setResetOpen(false);
-    addToast('Demo data, OTPs, and live log restored.', 'info');
+    addToast('Demo listings, pickup codes, and simulated alerts restored.', 'info');
     if (currentPage.name === 'detail') navigate({ name: 'find' });
   }, [apiBase, apiMode, loadFromApi, addToast, currentPage.name, navigate]);
 

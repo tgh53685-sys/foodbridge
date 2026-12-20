@@ -210,11 +210,11 @@ export function localHeuristicFoodAnalysis(
     spoilageSignals.push('No obvious visual anomaly flags triggered by basic pixel heuristics. Physical smell & temperature checks remain mandatory.');
   }
 
-  visualNotes.push('Local heuristic fallback active (no backend GEMINI_API_KEY connected). Do not treat as a certified food-safety or AI vision verdict.');
+  visualNotes.push('This demo helper uses the photo name and basic color checks because no live AI key is connected. Always review the draft yourself.');
 
   return {
     engine: 'heuristic-demo',
-    engineLabel: 'Local Heuristic Demo Assessment (not live Vision AI)',
+    engineLabel: 'Draft photo suggestion (demo — not live AI)',
     suggestedTitle,
     suggestedCategory: category,
     vegType,

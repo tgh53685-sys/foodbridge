@@ -40,14 +40,14 @@ export const DonationCard: React.FC<DonationCardProps> = ({
         <DonationImage
           src={donation.photoDataUrl || donation.image}
           category={donation.category}
-          alt={`${category.label} surplus food: ${donation.title}`}
+          alt={`${category.label} food: ${donation.title}`}
         />
         <div className="donation-media-scrim" aria-hidden="true" />
         <div className="donation-media-badges">
           {status === 'available' && urgent && (
             <span className="badge badge--urgent">
               <span className="badge-dot" />
-              Urgent priority
+              Pickup soon
             </span>
           )}
           {status === 'available' && !urgent && (
@@ -57,45 +57,41 @@ export const DonationCard: React.FC<DonationCardProps> = ({
             </span>
           )}
           {status === 'completed' && (
-            <span className="badge badge--verified">
-              <span className="badge-dot" />
-              Completed
-            </span>
+            <span className="badge badge--verified">Completed</span>
           )}
           {isOtpPending && (
-            <span className="badge badge--otp-pending">
-              <span className="badge-dot" />
-              OTP pending
-            </span>
+            <span className="badge badge--otp-pending">Claimed · awaiting pickup</span>
           )}
           {isVerified && (
-            <span className="badge badge--verified">
-              <span className="badge-dot" />
-              Picked up
-            </span>
+            <span className="badge badge--verified">Picked up (demo)</span>
           )}
           {status === 'expired' && (
-            <span className="badge badge--expired">Expired</span>
+            <span className="badge badge--expired">Past deadline</span>
           )}
 
-          <span className="badge badge--code">{donation.code}</span>
+          <span className="badge badge--code">
+            {donation.isDemo ? `Sample · ${donation.code}` : donation.code}
+          </span>
         </div>
       </div>
 
       <div className="donation-body">
         <div className="donation-meta-top">
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <span
-              className="category-chip"
-              style={{ background: category.bg, color: category.text }}
-            >
+            <span className="category-chip" style={{ background: category.bg, color: category.text }}>
               {category.shortLabel}
             </span>
-            <span className="veg-chip">{donation.vegType.toUpperCase()}</span>
+            {!(
+              (donation.category === 'vegetarian' && donation.vegType === 'veg') ||
+              (donation.category === 'vegan' && donation.vegType === 'vegan') ||
+              (donation.category === 'meat' && donation.vegType === 'non-veg')
+            ) && (
+              <span className="veg-chip">
+                {donation.vegType === 'non-veg' ? 'Non-veg' : donation.vegType === 'veg' ? 'Vegetarian' : donation.vegType}
+              </span>
+            )}
           </div>
-          <span className="servings-pill">
-            {donation.servings} meals · {donation.weightKg} kg
-          </span>
+          <span className="servings-pill">{donation.servings} servings</span>
         </div>
 
         <h3 id={`card-title-${donation.id}`} className="donation-title">
@@ -125,7 +121,7 @@ export const DonationCard: React.FC<DonationCardProps> = ({
             <span>
               {donation.claim
                 ? `${stageMeta.label} · ${donation.claim.organizationName}`
-                : `${stageMeta.label} · ${donation.quantityLabel}`}
+                : `${donation.weightKg} kg · ${donation.quantityLabel}`}
             </span>
           </div>
         </div>
@@ -137,31 +133,26 @@ export const DonationCard: React.FC<DonationCardProps> = ({
             className="btn btn--secondary btn--sm"
             onClick={() => onViewDetails(donation.id)}
           >
-            {isOtpPending ? 'Track / OTP' : 'View details'}
+            {isOtpPending ? 'Update handoff' : 'View details'}
           </button>
           {status === 'available' ? (
             <button
               type="button"
               id={`claim-btn-${donation.id}`}
-              className="btn btn--lime btn--sm"
+              className="btn btn--primary btn--sm"
               onClick={() => onClaim(donation)}
             >
-              Accept / Claim
+              Claim donation
             </button>
           ) : (
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm"
-              disabled
-              aria-disabled="true"
-            >
+            <button type="button" className="btn btn--ghost btn--sm" disabled aria-disabled="true">
               {status === 'completed'
-                ? 'Completed'
+                ? 'Done'
                 : isOtpPending
-                ? 'In transit'
+                ? 'Claimed'
                 : status === 'expired'
-                ? 'Blocked (expired)'
-                : 'Claimed'}
+                ? 'Closed'
+                : 'Picked up'}
             </button>
           )}
         </div>

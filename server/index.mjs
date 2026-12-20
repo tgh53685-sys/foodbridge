@@ -469,7 +469,7 @@ const server = http.createServer(async (req, res) => {
         `UPDATE donations SET status = 'claimed', lifecycle_status = 'accepted', claim_json = ?, lifecycle_history_json = ? WHERE id = ?`
       ).run(JSON.stringify(claim), JSON.stringify(history), id);
       addActivity('claimed', id, d.title, orgName, d.servings);
-      addNotification('all', 'claims', 'warning', `Pickup OTP issued: ${d.code}`, `[SIMULATED SMS] Claimed by ${orgName}. 6-digit handoff OTP generated.`, id);
+      addNotification('all', 'claims', 'warning', `Demo handoff code ready (${d.code})`, `Sample alert (no real SMS sent): claimed by ${orgName}. 6-digit demo pickup code generated.`, id);
       const updated = rowToDonation(db.prepare('SELECT * FROM donations WHERE id = ?').get(id), viewerRole === 'guest' ? 'ngo' : viewerRole, viewer?.id || null);
       return sendJson(res, 200, { donation: updated });
     }

@@ -1,51 +1,52 @@
 :root {
-  /* High-Contrast Dark Operations Theme — Obsidian Forest, Deep Emerald, Lime, Amber-Orange */
-  --bg-base: #08120f;
-  --bg-base-deep: #050c0a;
-  --bg-surface: #0e1c17;
-  --bg-surface-elevated: #142620;
-  --bg-surface-hover: #1a3129;
-  --bg-surface-sunk: #0a1612;
+  /* Warm Cream, Deep Forest Green, Fresh Lime & Soft Orange */
+  --bg-base: #faf6ee;
+  --bg-base-deep: #f2ebdc;
+  --bg-surface: #fffdf8;
+  --bg-surface-elevated: #f7f1e5;
+  --bg-surface-hover: #efe8d8;
+  --bg-surface-sunk: #f5efe2;
 
-  --bg-tint-green: rgba(47, 176, 116, 0.14);
-  --bg-tint-lime: rgba(155, 224, 85, 0.14);
-  --bg-tint-orange: rgba(242, 140, 75, 0.15);
+  --bg-tint-green: #e7f2ea;
+  --bg-tint-lime: #edf7dc;
+  --bg-tint-orange: #fdefe5;
 
-  --forest-950: #050c0a;
-  --forest-900: #0e1c17;
-  --forest-800: #173026;
-  --forest-700: #23503f;
-  --forest-600: #2fb074;
-  --forest-100: rgba(155, 224, 85, 0.18);
+  --forest-950: #0c261c;
+  --forest-900: #133a2b;
+  --forest-800: #1b4d3e;
+  --forest-700: #24614d;
+  --forest-600: #2f7d5b;
+  --forest-100: #d5e7db;
 
-  --lime-500: #87cf3f;
-  --lime-400: #9be055;
-  --lime-300: #b8ee7a;
-  --lime-200: #d9f6b4;
+  --lime-500: #72b82e;
+  --lime-400: #90d646;
+  --lime-300: #b2e873;
+  --lime-200: #d9f5b5;
 
-  --emerald-500: #2fb074;
-  --emerald-400: #48cf8f;
+  --emerald-500: #267c52;
+  --emerald-400: #1f6b46;
 
-  --orange-600: #d96b27;
-  --orange-500: #f28c4b;
-  --orange-400: #f8aa75;
+  --orange-600: #b84f18;
+  --orange-500: #dc6d2f;
+  --orange-400: #c2571c;
 
-  --ink-primary: #f2f7f3;
-  --ink-secondary: #bed0c5;
-  --ink-muted: #8ea396;
-  --ink-on-lime: #07130d;
+  --ink-primary: #17271f;
+  --ink-secondary: #3f5247;
+  --ink-muted: #5b6d62;
+  --ink-on-dark: #faf6ee;
+  --ink-on-dark-muted: rgba(250, 246, 238, 0.8);
+  --ink-on-lime: #0f291c;
 
-  --border-subtle: rgba(190, 208, 197, 0.11);
-  --border-strong: rgba(190, 208, 197, 0.22);
-  --border-accent: rgba(155, 224, 85, 0.34);
+  --border-subtle: rgba(19, 58, 43, 0.1);
+  --border-strong: rgba(19, 58, 43, 0.18);
+  --border-accent: rgba(114, 184, 46, 0.45);
 
-  --status-danger: #ff7a70;
-  --status-danger-bg: rgba(255, 122, 112, 0.14);
+  --status-danger: #a82d22;
+  --status-danger-bg: #fceae8;
 
   /* Typography */
-  --font-display: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    sans-serif;
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --text-xs: 0.75rem;
@@ -54,30 +55,27 @@
   --text-lg: 1.125rem;
   --text-xl: 1.25rem;
   --text-2xl: clamp(1.45rem, 2.2vw, 1.9rem);
-  --text-3xl: clamp(1.85rem, 3.1vw, 2.55rem);
-  --text-hero: clamp(2.45rem, 4.9vw, 4.1rem);
+  --text-3xl: clamp(1.85rem, 3vw, 2.5rem);
+  --text-hero: clamp(2.4rem, 4.7vw, 3.85rem);
 
   /* Radii */
-  --radius-sm: 8px;
+  --radius-sm: 10px;
   --radius-md: 14px;
   --radius-lg: 20px;
-  --radius-xl: 26px;
+  --radius-xl: 28px;
   --radius-pill: 999px;
 
-  /* Dark Elevation Shadows */
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28);
-  --shadow-md: 0 12px 30px -10px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  --shadow-lg: 0 24px 56px -14px rgba(0, 0, 0, 0.62),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  --shadow-lime: 0 10px 26px -8px rgba(155, 224, 85, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  --shadow-card: 0 14px 34px -14px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  /* Soft Warm Shadows */
+  --shadow-sm: 0 2px 6px rgba(19, 58, 43, 0.05), 0 1px 2px rgba(19, 58, 43, 0.04);
+  --shadow-md: 0 10px 26px -10px rgba(19, 58, 43, 0.11), 0 2px 6px rgba(19, 58, 43, 0.04);
+  --shadow-lg: 0 22px 48px -16px rgba(19, 58, 43, 0.15), 0 6px 14px -4px rgba(19, 58, 43, 0.06);
+  --shadow-lime: 0 8px 20px -8px rgba(114, 184, 46, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  --shadow-card: 0 14px 32px -14px rgba(19, 58, 43, 0.11), 0 2px 6px rgba(19, 58, 43, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.88);
 
   /* Layout */
-  --container-max: 1220px;
+  --container-max: 1180px;
   --nav-height: 74px;
+  --demo-bar-height: 36px;
 
   /* Motion */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);

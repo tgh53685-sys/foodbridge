@@ -56,16 +56,16 @@ export const DonationImage: React.FC<DonationImageProps> = ({
           justifyContent: 'center',
           gap: 8,
           background:
-            'radial-gradient(circle at 50% 42%, rgba(47, 176, 116, 0.24), #0c1b15 80%)',
-          color: 'var(--lime-300)',
+            'radial-gradient(circle at 50% 42%, #edf5e4, #f2ebdc 80%)',
+          color: 'var(--forest-800)',
         }}
       >
         <IconBox size={34} />
         <span
           style={{
-            fontFamily: 'var(--font-mono)',
             fontSize: '0.7rem',
-            letterSpacing: '0.08em',
+            fontWeight: 700,
+            letterSpacing: '0.06em',
             textTransform: 'uppercase',
             color: 'var(--ink-secondary)',
           }}

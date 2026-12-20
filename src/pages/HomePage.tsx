@@ -7,19 +7,19 @@ import {
   getEffectiveStatus,
 } from '../utils/format';
 import { useCountUp } from '../hooks/useCountUp';
-import { useReveal } from '../hooks/useReveal';
 import { FoodBridgeScene3D } from '../components/FoodBridgeScene3D';
 import { DonationCard } from '../components/DonationCard';
 import {
   IconActivity,
   IconAlert,
   IconArrowRight,
+  IconBox,
   IconCheckCircle,
   IconKey,
-  IconMap,
   IconRoute,
+  IconSearch,
   IconShield,
-  IconSparkles,
+  IconUsers,
 } from '../components/Icons';
 
 interface HomePageProps {
@@ -41,13 +41,9 @@ export const HomePage: React.FC<HomePageProps> = ({
 }) => {
   const stats = computeImpactStats(donations, users);
   const mealsRescued = useCountUp(stats.servingsRescued);
-  const kgSaved = useCountUp(Math.round(stats.totalKgRedistributed));
-  const otpVerified = useCountUp(stats.totalVerified);
-  const activeOrgs = useCountUp(stats.activeNgos + stats.activeDonors);
-
-  const revealInnov = useReveal<HTMLElement>();
-  const revealFeatured = useReveal<HTMLElement>();
-  const revealPitch = useReveal<HTMLElement>();
+  const donationsShared = useCountUp(stats.totalClaimed);
+  const handoffsConfirmed = useCountUp(stats.totalVerified);
+  const sampleOrgs = useCountUp(stats.activeNgos + stats.activeDonors);
 
   const featuredDonations = donations
     .filter((d) => getEffectiveStatus(d) === 'available')
@@ -60,47 +56,78 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   return (
     <div className="page-transition">
-      {/* Hero Section */}
+      {/* Hero Section — Obvious in under 1 minute */}
       <section className="hero">
         <div className="container hero-grid">
           <div className="hero-copy">
             <h1 className="hero-title">Good food deserves another destination.</h1>
             <p className="hero-desc">
-              FoodBridge is an AI-assisted food redistribution ecosystem connecting
-              restaurants, college canteens, and events with the best-matched
-              nearby NGOs—featuring photo recognition, smart matching, route
-              optimization, and 7-stage pickup OTP tracking.
+              FoodBridge helps colleges, canteens, and events share extra food
+              with nearby NGOs before it goes to waste. Donors post pickup
+              details, NGOs claim suitable meals, and the app records the
+              handoff.
             </p>
-            <div className="hero-cta-row">
-              <button type="button" id="hero-donate-btn" className="btn btn--lime btn--lg" onClick={() => onNavigate({ name: 'donate' })}>
-                <IconSparkles size={18} />
-                Donate with AI
-              </button>
-              <button type="button" id="hero-find-btn" className="btn btn--secondary btn--lg" onClick={() => onNavigate({ name: 'find' })}>
-                Find food
-              </button>
-              <button type="button" className="btn btn--ghost btn--lg" onClick={() => onNavigate({ name: 'routes' })}>
-                <IconMap size={18} />
-                Route map
+
+            {/* Clear "Try the demo" path with two choices */}
+            <div className="try-demo-box" aria-label="Try the demo">
+              <div className="try-demo-label">Try the demo — pick a role</div>
+              <div className="try-demo-grid">
+                <button
+                  type="button"
+                  id="hero-donor-btn"
+                  className="role-choice-card role-choice-card--donor"
+                  onClick={() => onNavigate({ name: 'donate' })}
+                >
+                  <span className="role-choice-title">
+                    I’m a donor <IconArrowRight size={17} />
+                  </span>
+                  <span className="role-choice-sub">
+                    Post extra food with pickup area and deadline
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  id="hero-ngo-btn"
+                  className="role-choice-card role-choice-card--ngo"
+                  onClick={() => onNavigate({ name: 'find' })}
+                >
+                  <span className="role-choice-title">
+                    I’m an NGO <IconArrowRight size={17} />
+                  </span>
+                  <span className="role-choice-sub">
+                    Browse sample meals, see matches, and claim one
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div className="hero-secondary-actions">
+              {pendingOtpListing && (
+                <button
+                  type="button"
+                  className="hero-otp-shortcut"
+                  onClick={() => onNavigate({ name: 'detail', id: pendingOtpListing.id })}
+                >
+                  <IconKey size={15} />
+                  <span>
+                    Try demo handoff code on <strong>{pendingOtpListing.code}</strong> →
+                  </span>
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => onNavigate({ name: 'auth' })}
+              >
+                <IconUsers size={15} />
+                Open role dashboards
               </button>
             </div>
 
-            {pendingOtpListing && (
-              <button
-                type="button"
-                className="hero-otp-shortcut"
-                onClick={() => onNavigate({ name: 'detail', id: pendingOtpListing.id })}
-              >
-                <IconKey size={15} />
-                <span>
-                  <strong>{pendingOtpListing.code}</strong> awaiting pickup OTP handoff · Track &amp; verify →
-                </span>
-              </button>
-            )}
-
             <p className="hero-trust-note">
               <IconShield size={15} />
-              Role dashboards (Donor · NGO · Admin) · Demo estimates clearly labeled
+              FoodBridge does not inspect or certify food safety. Donors handle food-safety checks.
             </p>
           </div>
 
@@ -108,51 +135,101 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       </section>
 
-      {/* Telemetry Strip & Embedded Live Log */}
-      <section className="section--tight" aria-label="Operations telemetry">
+      {/* Simple 3-step Main Demo Flow */}
+      <section className="section--tight" aria-label="Main demo flow">
+        <div className="container">
+          <div className="steps-grid">
+            <article className="step-card">
+              <div className="step-icon-3d step-icon-3d--green">
+                <IconBox size={24} />
+              </div>
+              <div className="step-num">STEP 1</div>
+              <h2 className="step-title">Donor posts food</h2>
+              <p className="step-desc">
+                Add food name, category, servings, pickup area, deadline, and
+                contact details. Phone numbers stay hidden until claimed.
+              </p>
+            </article>
+
+            <article className="step-card">
+              <div className="step-icon-3d step-icon-3d--cream">
+                <IconSearch size={24} />
+              </div>
+              <div className="step-num">STEP 2</div>
+              <h2 className="step-title">NGO finds &amp; claims it</h2>
+              <p className="step-desc">
+                NGOs browse nearby listings, read plain-language reasons a meal
+                fits, and claim it to unlock pickup contact details.
+              </p>
+            </article>
+
+            <article className="step-card">
+              <div className="step-icon-3d step-icon-3d--orange">
+                <IconRoute size={24} />
+              </div>
+              <div className="step-num">STEP 3</div>
+              <h2 className="step-title">Handoff status updates</h2>
+              <p className="step-desc">
+                Confirm the simulated pickup using a demo code (no real SMS
+                sent). Listing status and sample impact counters update live.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      {/* Clearly Labeled Demo Impact Strip */}
+      <section className="section--tight" aria-label="Demo impact snapshot">
         <div className="container">
           <div className="impact-strip">
             <div className="impact-strip-top">
-              <span className="impact-strip-label">Operations telemetry</span>
-              <span className="impact-demo-tag">Derived from active records · sample demo data flagged</span>
+              <span className="impact-strip-label">Demo impact snapshot</span>
+              <span className="impact-demo-tag">
+                Demo estimates from sample data — updates when you claim
+              </span>
             </div>
             <div className="impact-metrics-grid impact-metrics-grid--4">
               <div className="impact-metric">
                 <div className="impact-metric-value">{mealsRescued}</div>
-                <div className="impact-metric-label">Meals rescued</div>
-                <div className="impact-metric-note">Est. servings redistributed</div>
+                <div className="impact-metric-label">Meals claimed (demo)</div>
+                <div className="impact-metric-note">Est. servings from sample listings</div>
               </div>
               <div className="impact-metric">
-                <div className="impact-metric-value">{kgSaved} kg</div>
-                <div className="impact-metric-label">Food saved</div>
-                <div className="impact-metric-note">~{stats.co2PreventedKg} kg CO₂e est.</div>
+                <div className="impact-metric-value">{donationsShared}</div>
+                <div className="impact-metric-label">Donations claimed</div>
+                <div className="impact-metric-note">Out of {stats.totalPosted} sample/posted items</div>
               </div>
               <div className="impact-metric">
-                <div className="impact-metric-value" style={{ color: 'var(--emerald-400)' }}>{otpVerified}</div>
-                <div className="impact-metric-label">OTP handoffs verified</div>
-                <div className="impact-metric-note">{stats.totalOtpPending} pending · {stats.urgentCount} urgent open</div>
+                <div className="impact-metric-value">{handoffsConfirmed}</div>
+                <div className="impact-metric-label">Demo handoffs confirmed</div>
+                <div className="impact-metric-note">{stats.totalOtpPending} waiting for pickup</div>
               </div>
               <div className="impact-metric">
-                <div className="impact-metric-value">{activeOrgs}</div>
-                <div className="impact-metric-label">Active orgs</div>
+                <div className="impact-metric-value">{sampleOrgs}</div>
+                <div className="impact-metric-label">Sample organizations</div>
                 <div className="impact-metric-note">{stats.activeDonors} donors · {stats.activeNgos} NGOs</div>
               </div>
             </div>
           </div>
 
-          <div className="ops-log-panel" aria-label="Live notification log">
+          <div className="ops-log-panel" aria-label="Simulated alert log preview">
             <div className="ops-log-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span className="ops-live-tag"><span className="ops-live-dot" />Live notification log</span>
-                <span className="ops-log-sub">Urgent alerts, matches &amp; OTP events (simulated demo)</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <span className="ops-live-tag"><span className="ops-live-dot" />Simulated alert log</span>
+                <span className="ops-log-sub">Demo messages only — no real SMS or email is sent</span>
               </div>
               <button type="button" className="btn btn--ghost btn--sm" onClick={onOpenNotifications}>
-                Open full log ({notifications.length}) <IconArrowRight size={14} />
+                View all ({notifications.length}) <IconArrowRight size={14} />
               </button>
             </div>
             <div className="ops-log-rows">
               {notifications.slice(0, 3).map((n) => {
-                const IconComp = n.level === 'warning' || n.level === 'danger' ? IconAlert : n.category === 'claims' ? IconCheckCircle : IconActivity;
+                const IconComp =
+                  n.level === 'warning' || n.level === 'danger'
+                    ? IconAlert
+                    : n.category === 'claims'
+                    ? IconCheckCircle
+                    : IconActivity;
                 return (
                   <button
                     key={n.id}
@@ -160,7 +237,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                     className="ops-log-row"
                     onClick={() => (n.donationId ? onNavigate({ name: 'detail', id: n.donationId }) : onOpenNotifications())}
                   >
-                    <span className={`notif-icon notif-icon--${n.level === 'danger' ? 'warning' : n.level}`}><IconComp size={14} /></span>
+                    <span className={`notif-icon notif-icon--${n.level === 'danger' ? 'warning' : n.level}`}>
+                      <IconComp size={14} />
+                    </span>
                     <span className="ops-log-time">{formatClockTime(n.timestamp)}</span>
                     <span className="ops-log-title">{n.title}</span>
                     <span className="ops-log-msg">{n.message}</span>
@@ -173,88 +252,90 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       </section>
 
-      {/* 3 Core Hackathon Innovations */}
-      <section ref={revealInnov.ref} className="section">
+      {/* Featured Sample Donations */}
+      <section className="section">
         <div className="container">
           <div className="section-header">
             <div>
-              <span className="section-kicker">Core innovations</span>
-              <h2 className="section-title">What makes FoodBridge intelligent</h2>
+              <span className="section-kicker">Sample listings (demo data)</span>
+              <h2 className="section-title">Available right now to try</h2>
               <p className="section-subtitle">
-                Three working engines that turn basic donation posting into an automated, safety-aware redistribution network.
+                Pick any sample donation below to see why NGOs match, keep
+                contacts private until claimed, and test the demo handoff.
               </p>
             </div>
-          </div>
-          <div className="steps-grid">
-            <article className="step-card" style={{ cursor: 'pointer' }} onClick={() => onNavigate({ name: 'donate' })}>
-              <div className="step-icon-3d step-icon-3d--green"><IconSparkles size={24} /></div>
-              <div className="step-num">INNOVATION 01</div>
-              <h3 className="step-title">AI Food Photo Analysis</h3>
-              <p className="step-desc">Suggests dish name, category, quantity, allergens, storage tips, and visible quality cues—using Gemini Vision API when configured or an honest heuristic fallback.</p>
-            </article>
-            <article className="step-card" style={{ cursor: 'pointer' }} onClick={() => onNavigate({ name: 'ngo-dashboard' })}>
-              <div className="step-icon-3d step-icon-3d--cream"><IconShield size={24} /></div>
-              <div className="step-num">INNOVATION 02</div>
-              <h3 className="step-title">Smart NGO Matching</h3>
-              <p className="step-desc">Multi-factor scoring ranks NGOs by Haversine distance, kg capacity, veg/non-veg compatibility, pickup availability, and urgent remaining pickup windows.</p>
-            </article>
-            <article className="step-card" style={{ cursor: 'pointer' }} onClick={() => onNavigate({ name: 'routes' })}>
-              <div className="step-icon-3d step-icon-3d--orange"><IconRoute size={24} /></div>
-              <div className="step-num">INNOVATION 03</div>
-              <h3 className="step-title">2-Opt Route Optimization</h3>
-              <p className="step-desc">Combines urgency weighting with 2-opt local search to minimize multi-stop pickup distance and flag deadline feasibility on an interactive map.</p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      {/* Featured Available Donations */}
-      <section ref={revealFeatured.ref} className={`section section--tight reveal ${revealFeatured.visible ? 'is-visible' : ''}`}>
-        <div className="container">
-          <div className="section-header">
-            <div>
-              <span className="section-kicker">Urgent &amp; open listings</span>
-              <h2 className="section-title">Featured available donations</h2>
-            </div>
             <button type="button" className="btn btn--secondary" onClick={() => onNavigate({ name: 'find' })}>
-              Browse all ({stats.totalAvailable} open) <IconArrowRight size={16} />
+              See all ({stats.totalAvailable} open) <IconArrowRight size={16} />
             </button>
           </div>
           {featuredDonations.length > 0 ? (
             <div className="donations-grid">
               {featuredDonations.map((d) => (
-                <DonationCard key={d.id} donation={d} onViewDetails={(id) => onNavigate({ name: 'detail', id })} onClaim={onClaim} />
+                <DonationCard
+                  key={d.id}
+                  donation={d}
+                  onViewDetails={(id) => onNavigate({ name: 'detail', id })}
+                  onClaim={onClaim}
+                />
               ))}
             </div>
           ) : (
             <div className="state-panel">
-              <h3>All open donations are claimed</h3>
-              <button type="button" className="btn btn--lime" onClick={() => onNavigate({ name: 'donate' })}>Post a donation</button>
+              <h3>All sample donations are claimed</h3>
+              <p>Post a new donation or click Reset demo in the header to start fresh.</p>
+              <button type="button" className="btn btn--primary" onClick={() => onNavigate({ name: 'donate' })}>
+                Post a donation
+              </button>
             </div>
           )}
         </div>
       </section>
 
-      {/* Hackathon Innovation Pitch Summary */}
-      <section ref={revealPitch.ref} className={`section reveal ${revealPitch.visible ? 'is-visible' : ''}`}>
-        <div className="container">
-          <div className="card-panel" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-            <div>
-              <span className="section-kicker">About this platform</span>
-              <h2 className="section-title" style={{ fontSize: '1.8rem' }}>From college hackathons to city-scale food rescue</h2>
-            </div>
-            <div className="pitch-grid">
-              <div><strong>Problem solved</strong><p>Tonnes of edible surplus from college events, canteens, and restaurants spoil daily because donors lack fast, trusted coordination with nearby shelters.</p></div>
-              <div><strong>How AI is used</strong><p>Server-side Gemini Vision API analyzes food photos for draft listing metadata, handling guidance, and visual anomalies—never overriding human safety checks.</p></div>
-              <div><strong>Key differentiator</strong><p>Unlike basic bulletin boards, FoodBridge scores NGO fit automatically, enforces dietary/expiry rules, optimizes multi-stop routes, and audits handoffs via OTP + 7-stage tracking.</p></div>
-              <div><strong>Future scalability</strong><p>Designed to evolve from a campus pilot with SQLite into a multi-city PostgreSQL + Redis dispatch platform with live fleet GPS and FSSAI verification APIs.</p></div>
-            </div>
-            <div className="safety-banner" style={{ padding: 16 }}>
-              <div className="safety-banner-icon" style={{ width: 34, height: 34 }}><IconShield size={16} /></div>
-              <div>
-                <h3>Food safety &amp; privacy notice</h3>
-                <p>Donors remain responsible for local food-safety compliance. FoodBridge and its AI assistant do not inspect, certify, or guarantee food. Donor contacts stay hidden until accepted.</p>
+      {/* Optional Judge Technical Notes + Prominent Food Safety Notice */}
+      <section className="section--tight" style={{ paddingBottom: 56 }}>
+        <div className="container" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <details className="tech-details">
+            <summary>How it works — optional technical notes for judges</summary>
+            <div className="tech-details-body">
+              <div className="pitch-grid">
+                <div>
+                  <strong>What is genuinely functional</strong>
+                  <p>
+                    Donation posting with validation, dietary/search/status filters,
+                    private-until-claimed donor contact gating, live state &amp; counter
+                    updates, weighted NGO matching (distance, capacity, diet, readiness,
+                    deadline), shorter-route ordering (straight-line distance + swap
+                    optimization), and browser storage persistence. A local Node.js +
+                    SQLite server (<code>server/</code>) also supports salted password auth and
+                    role-protected Admin checks when started locally.
+                  </p>
+                </div>
+                <div>
+                  <strong>What is simulated in this demo</strong>
+                  <p>
+                    Sample listings and sample organizations, impact figures (rough
+                    estimates based on demo activity), SMS/alert notifications, pickup
+                    handoff OTP codes, live GPS tracking, driving time/distance maps,
+                    and the default photo suggestion helper (basic filename + color
+                    checks unless a server-side Gemini Vision key is configured in
+                    <code>.env</code>).
+                  </p>
+                </div>
               </div>
+            </div>
+          </details>
+
+          <div className="safety-banner">
+            <div className="safety-banner-icon"><IconShield size={20} /></div>
+            <div>
+              <h3>Food safety &amp; privacy notice</h3>
+              <p>
+                FoodBridge does not inspect, certify, or guarantee food safety.
+                Donors remain responsible for following local food-safety rules
+                and checking food before sharing. Any photo helper output is a
+                draft suggestion only and requires human review. Donor contact
+                details stay hidden until a donation is claimed.
+              </p>
             </div>
           </div>
         </div>

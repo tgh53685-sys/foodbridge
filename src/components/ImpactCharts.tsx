@@ -15,10 +15,10 @@ export const StatusDonutChart: React.FC<{ stats: Stats }> = ({ stats }) => {
   const circumference = 2 * Math.PI * radius;
 
   const segments = [
-    { label: 'Verified handoff', value: stats.totalVerified, color: '#2FB074' },
-    { label: 'OTP pending', value: stats.totalOtpPending, color: '#F28C4B' },
-    { label: 'Available', value: stats.totalAvailable, color: '#9BE055' },
-    { label: 'Expired', value: stats.totalExpired, color: '#4B5E54' },
+    { label: 'Handoff confirmed', value: stats.totalVerified, color: '#133A2B' },
+    { label: 'Claimed (pending handoff)', value: stats.totalOtpPending, color: '#DC6D2F' },
+    { label: 'Available now', value: stats.totalAvailable, color: '#83CC3C' },
+    { label: 'Past deadline (blocked)', value: stats.totalExpired, color: '#B5ADA0' },
   ];
 
   let offset = 0;
@@ -30,16 +30,9 @@ export const StatusDonutChart: React.FC<{ stats: Stats }> = ({ stats }) => {
         height="176"
         viewBox="0 0 176 176"
         role="img"
-        aria-label={`Donations breakdown: ${stats.totalVerified} verified, ${stats.totalOtpPending} OTP pending, ${stats.totalAvailable} available, ${stats.totalExpired} expired`}
+        aria-label={`Sample listing breakdown: ${stats.totalVerified} confirmed, ${stats.totalOtpPending} pending handoff, ${stats.totalAvailable} available, ${stats.totalExpired} past deadline`}
       >
-        <circle
-          cx="88"
-          cy="88"
-          r={radius}
-          fill="none"
-          stroke="rgba(190, 208, 197, 0.1)"
-          strokeWidth="22"
-        />
+        <circle cx="88" cy="88" r={radius} fill="none" stroke="#EFE8DA" strokeWidth="22" />
         {segments.map((seg) => {
           const frac = seg.value / total;
           const dash = mounted ? frac * circumference : 0;
@@ -58,33 +51,15 @@ export const StatusDonutChart: React.FC<{ stats: Stats }> = ({ stats }) => {
               strokeDasharray={`${dash} ${circumference}`}
               strokeDashoffset={-currentOffset}
               transform="rotate(-90 88 88)"
-              style={{
-                transition: 'stroke-dasharray 760ms cubic-bezier(0.22, 1, 0.36, 1)',
-              }}
+              style={{ transition: 'stroke-dasharray 720ms cubic-bezier(0.22, 1, 0.36, 1)' }}
             />
           );
         })}
-        <text
-          x="88"
-          y="84"
-          textAnchor="middle"
-          fontFamily="Space Grotesk, sans-serif"
-          fontSize="30"
-          fontWeight="700"
-          fill="#F2F7F3"
-        >
+        <text x="88" y="84" textAnchor="middle" fontFamily="Fraunces, Georgia, serif" fontSize="30" fontWeight="600" fill="#133A2B">
           {stats.claimRate}%
         </text>
-        <text
-          x="88"
-          y="104"
-          textAnchor="middle"
-          fontFamily="JetBrains Mono, monospace"
-          fontSize="10"
-          fontWeight="600"
-          fill="#8EA396"
-        >
-          CLAIMED
+        <text x="88" y="103" textAnchor="middle" fontFamily="Plus Jakarta Sans, sans-serif" fontSize="11" fontWeight="700" fill="#5B6D62">
+          claimed
         </text>
       </svg>
 
@@ -92,13 +67,10 @@ export const StatusDonutChart: React.FC<{ stats: Stats }> = ({ stats }) => {
         {segments.map((seg) => (
           <div key={seg.label} className="legend-item">
             <span className="legend-swatch-label">
-              <span
-                className="legend-swatch"
-                style={{ background: seg.color }}
-              />
+              <span className="legend-swatch" style={{ background: seg.color }} />
               {seg.label}
             </span>
-            <strong style={{ fontFamily: 'var(--font-mono)' }}>{seg.value}</strong>
+            <strong className="mono">{seg.value}</strong>
           </div>
         ))}
       </div>
@@ -124,56 +96,26 @@ export const CategoryBarChart: React.FC<{ stats: Stats }> = ({ stats }) => {
         return (
           <div key={cat.value}>
             <div className="bar-row-head">
-              <span style={{ fontWeight: 700, color: 'var(--ink-primary)' }}>
-                {cat.label}
-              </span>
-              <span
-                style={{
-                  fontSize: 'var(--text-xs)',
-                  color: 'var(--ink-secondary)',
-                  fontFamily: 'var(--font-mono)',
-                }}
-              >
-                <strong style={{ color: 'var(--lime-300)' }}>{cat.rescued}</strong> rescued ·{' '}
-                {cat.available} open
+              <span style={{ fontWeight: 700, color: 'var(--forest-900)' }}>{cat.label}</span>
+              <span style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-secondary)' }}>
+                <strong style={{ color: 'var(--forest-900)' }}>{cat.rescued}</strong> claimed · {cat.available} open
               </span>
             </div>
             <div className="bar-track" aria-hidden="true">
-              <div
-                className="bar-fill"
-                style={{ width: `${rescuedPct}%`, background: '#2FB074' }}
-              />
-              <div
-                className="bar-fill"
-                style={{
-                  width: `${availPct}%`,
-                  background: cat.color,
-                  opacity: 0.45,
-                }}
-              />
+              <div className="bar-fill" style={{ width: `${rescuedPct}%`, background: '#133A2B' }} />
+              <div className="bar-fill" style={{ width: `${availPct}%`, background: '#72B82E', opacity: 0.78 }} />
             </div>
           </div>
         );
       })}
-      <div
-        style={{
-          display: 'flex',
-          gap: 18,
-          fontSize: 'var(--text-xs)',
-          color: 'var(--ink-muted)',
-          marginTop: 4,
-        }}
-      >
+      <div style={{ display: 'flex', gap: 18, fontSize: 'var(--text-xs)', color: 'var(--ink-muted)', marginTop: 4 }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <span className="legend-swatch" style={{ background: '#2FB074' }} />
-          Servings claimed (est.)
+          <span className="legend-swatch" style={{ background: '#133A2B' }} />
+          Servings claimed (demo)
         </span>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <span
-            className="legend-swatch"
-            style={{ background: '#9BE055', opacity: 0.55 }}
-          />
-          Currently available
+          <span className="legend-swatch" style={{ background: '#72B82E', opacity: 0.78 }} />
+          Open right now
         </span>
       </div>
     </div>

@@ -207,29 +207,19 @@ export const ClaimModal: React.FC<ClaimModalProps> = ({
           <div className="otp-notice-inline">
             <IconKey size={16} />
             <span>
-              <strong>Demo OTP dispatch:</strong> Claiming unlocks donor contact
-              details, generates a 6-digit pickup verification code, and logs a
-              simulated SMS alert. No real SMS is sent.
+              <strong>Demo handoff code:</strong> Claiming reveals donor contact
+              details and creates a 6-digit demo code to confirm pickup in the
+              app. <strong>No real SMS is sent.</strong>
             </span>
           </div>
 
           <div className="modal-footer" style={{ marginTop: 8 }}>
-            <button
-              type="button"
-              className="btn btn--secondary"
-              onClick={onClose}
-              disabled={submitting}
-            >
+            <button type="button" className="btn btn--secondary" onClick={onClose} disabled={submitting}>
               Cancel
             </button>
-            <button
-              type="submit"
-              id="confirm-claim-btn"
-              className="btn btn--lime"
-              disabled={submitting}
-            >
+            <button type="submit" id="confirm-claim-btn" className="btn btn--primary" disabled={submitting}>
               <IconCheckCircle size={17} />
-              {submitting ? 'Issuing OTP...' : 'Confirm claim & issue OTP'}
+              {submitting ? 'Claiming...' : 'Claim donation (demo)'}
             </button>
           </div>
         </form>

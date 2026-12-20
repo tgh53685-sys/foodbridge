@@ -20,32 +20,32 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenReset }) => (
             </span>
           </div>
           <p className="footer-desc">
-            AI-assisted food redistribution ecosystem connecting restaurants,
-            college canteens, and event organizers with verified nearby NGOs and
-            shelters.
+            College hackathon demo helping canteens, restaurants, and events
+            share surplus food with nearby NGOs and shelters.
           </p>
         </div>
 
         <div>
-          <h3 className="footer-heading">Platform</h3>
+          <h3 className="footer-heading">Explore</h3>
           <div className="footer-links">
-            <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'home' })}>Overview</button>
-            <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'find' })}>Find surplus food</button>
-            <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'donate' })}>Donate with AI</button>
-            <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'routes' })}>Route optimizer</button>
-            <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'donor-dashboard' })}>Donor dashboard</button>
-            <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'ngo-dashboard' })}>NGO dashboard</button>
-            <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'admin-dashboard' })}>Admin console</button>
+            <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'home' })}>Home</button>
+            <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'find' })}>Find food</button>
+            <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'donate' })}>Donate food</button>
+            <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'routes' })}>Pickup order</button>
+            <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'impact' })}>Impact estimates</button>
+            <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'donor-dashboard' })}>Donor view</button>
+            <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'ngo-dashboard' })}>NGO view</button>
+            <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'admin-dashboard' })}>Admin view</button>
           </div>
         </div>
 
         <div>
-          <h3 className="footer-heading">Transparency &amp; safety</h3>
-          <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)', lineHeight: 1.55, marginBottom: 12 }}>
-            FoodBridge and its AI photo analysis do not inspect, certify, or
-            guarantee food safety. Donors remain responsible for local
-            food-safety compliance. Demo simulations and rough environmental
-            estimates are clearly flagged.
+          <h3 className="footer-heading">Food safety &amp; demo note</h3>
+          <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-on-dark-muted)', lineHeight: 1.55, marginBottom: 12 }}>
+            FoodBridge does not inspect, certify, or guarantee food safety.
+            Donors remain responsible for following local food-safety rules.
+            Sample listings, SMS alerts, pickup codes, routes, and impact
+            numbers are clearly labeled demo data.
           </p>
           <button type="button" className="btn btn--secondary btn--sm" onClick={onOpenReset}>
             <IconRefresh size={14} /> Reset demo data
