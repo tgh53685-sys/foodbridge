@@ -259,3 +259,16 @@ export const IconLogOut: React.FC<IconProps> = ({ size = 16, className }) => (
     <line x1="21" x2="9" y1="12" y2="12" />
   </svg>
 );
+
+export const IconPlay: React.FC<IconProps> = ({ size = 16, className }) => (
+  <svg {...baseProps(size, className)}>
+    <polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none" />
+  </svg>
+);
+
+export const IconPause: React.FC<IconProps> = ({ size = 16, className }) => (
+  <svg {...baseProps(size, className)}>
+    <rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none" />
+    <rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none" />
+  </svg>
+);

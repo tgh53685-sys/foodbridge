@@ -5,6 +5,19 @@ export interface CityAreaOption {
   location: GeoPoint;
 }
 
+export interface CityStoryRoute {
+  fromLabel: string;
+  fromArea: string;
+  toLabel: string;
+  toArea: string;
+  corridorNote: string;
+  sampleCode: string;
+  sampleMeal: string;
+  sampleServings: number;
+  distanceNote: string;
+  landmarkStyle: 'bengaluru' | 'delhi' | 'mumbai';
+}
+
 export interface CityConfig {
   id: CityId;
   label: string;
@@ -21,6 +34,7 @@ export interface CityConfig {
     maxLng: number;
   };
   areas: CityAreaOption[];
+  storyRoute: CityStoryRoute;
 }
 
 export const DEFAULT_CITY: CityId = 'bengaluru';
@@ -51,6 +65,18 @@ export const CITY_LIST: CityConfig[] = [
       { label: 'Malleshwaram — 8th Cross', location: { lat: 13.0031, lng: 77.5643 } },
       { label: 'HSR Layout — Sector 2', location: { lat: 12.9121, lng: 77.6446 } },
     ],
+    storyRoute: {
+      fromLabel: 'Green Oven Bakery',
+      fromArea: 'Indiranagar · 12th Main',
+      toLabel: 'Community Plate NGO',
+      toArea: 'Koramangala · 4th Block',
+      corridorNote: 'Illustrative Bengaluru neighbourhood route (sample only)',
+      sampleCode: 'FB-102',
+      sampleMeal: 'Warm Sourdough Loaves & Croissants',
+      sampleServings: 38,
+      distanceNote: 'Est. ~4.5 km East–South Bengaluru',
+      landmarkStyle: 'bengaluru',
+    },
   },
   {
     id: 'delhi',
@@ -77,6 +103,18 @@ export const CITY_LIST: CityConfig[] = [
       { label: 'Mayur Vihar — Phase 1', location: { lat: 28.6048, lng: 77.295 } },
       { label: 'South Extension — Part II', location: { lat: 28.5681, lng: 77.2212 } },
     ],
+    storyRoute: {
+      fromLabel: 'Ridge Fest Hospitality Desk',
+      fromArea: 'Kamla Nagar · North Campus',
+      toLabel: 'Yamuna Table NGO',
+      toArea: 'South Extension · Part II',
+      corridorNote: 'Illustrative Delhi campus-to-city route (sample only)',
+      sampleCode: 'DL-106',
+      sampleMeal: 'Tomato Vegetable Soup & Soft Buns',
+      sampleServings: 30,
+      distanceNote: 'Est. ~12.6 km North–South corridor',
+      landmarkStyle: 'delhi',
+    },
   },
   {
     id: 'mumbai',
@@ -103,6 +141,18 @@ export const CITY_LIST: CityConfig[] = [
       { label: 'Ghatkopar East — Pant Nagar', location: { lat: 19.079, lng: 72.908 } },
       { label: 'Colaba — Causeway', location: { lat: 18.922, lng: 72.8333 } },
     ],
+    storyRoute: {
+      fromLabel: 'Powai TechFest Canteen',
+      fromArea: 'Powai · Campus Lakeside',
+      toLabel: 'Harbourline Meal Trust',
+      toArea: 'Dadar West · Shivaji Park',
+      corridorNote: 'Illustrative Mumbai lakeside-to-seafront route (sample only)',
+      sampleCode: 'MB-106',
+      sampleMeal: 'Sweet Corn Soup & Dinner Rolls',
+      sampleServings: 34,
+      distanceNote: 'Est. ~12.3 km Powai–Dadar corridor',
+      landmarkStyle: 'mumbai',
+    },
   },
 ];
 

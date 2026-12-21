@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import type { AppPage, CityId, Donation, NotificationItem, UserProfile } from '../types';
 import { CITY_LIST, getCityConfig } from '../data/cities';
 import {
@@ -8,7 +8,9 @@ import {
   getEffectiveStatus,
 } from '../utils/format';
 import { useCountUp } from '../hooks/useCountUp';
+import { useReveal } from '../hooks/useReveal';
 import { FoodBridgeScene3D } from '../components/FoodBridgeScene3D';
+import { StoryOverlay } from '../components/StoryOverlay';
 import { DonationCard } from '../components/DonationCard';
 import {
   IconActivity,
@@ -48,6 +50,13 @@ export const HomePage: React.FC<HomePageProps> = ({
   onOpenNotifications,
   onOpenReset,
 }) => {
+  const [storyOpen, setStoryOpen] = useState(false);
+  const launchStoryBtnRef = useRef<HTMLButtonElement | null>(null);
+  const stepsReveal = useReveal<HTMLElement>();
+  const impactReveal = useReveal<HTMLElement>();
+  const featuredReveal = useReveal<HTMLElement>();
+  const safetyReveal = useReveal<HTMLElement>();
+
   const cityConfig = getCityConfig(selectedCity);
   const stats = computeImpactStats(donations, users);
   const mealsRescued = useCountUp(stats.servingsRescued);
@@ -147,15 +156,23 @@ export const HomePage: React.FC<HomePageProps> = ({
             </p>
           </div>
 
-          <FoodBridgeScene3D />
+          <FoodBridgeScene3D
+            selectedCity={selectedCity}
+            onLaunchStory={() => setStoryOpen(true)}
+            launchButtonRef={launchStoryBtnRef}
+          />
         </div>
       </section>
 
       {/* Simple 3-step Main Demo Flow */}
-      <section className="section--tight" aria-label="Main demo flow">
+      <section
+        ref={stepsReveal.ref}
+        className={`section--tight reveal ${stepsReveal.visible ? 'is-visible' : ''}`}
+        aria-label="Main demo flow"
+      >
         <div className="container">
           <div className="steps-grid">
-            <article className="step-card">
+            <article className={`step-card reveal reveal-d1 ${stepsReveal.visible ? 'is-visible' : ''}`}>
               <div className="step-icon-3d step-icon-3d--green">
                 <IconBox size={24} />
               </div>
@@ -167,7 +184,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               </p>
             </article>
 
-            <article className="step-card">
+            <article className={`step-card reveal reveal-d2 ${stepsReveal.visible ? 'is-visible' : ''}`}>
               <div className="step-icon-3d step-icon-3d--cream">
                 <IconSearch size={24} />
               </div>
@@ -179,7 +196,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               </p>
             </article>
 
-            <article className="step-card">
+            <article className={`step-card reveal reveal-d3 ${stepsReveal.visible ? 'is-visible' : ''}`}>
               <div className="step-icon-3d step-icon-3d--orange">
                 <IconRoute size={24} />
               </div>
@@ -195,7 +212,11 @@ export const HomePage: React.FC<HomePageProps> = ({
       </section>
 
       {/* Clearly Labeled Demo Impact Strip */}
-      <section className="section--tight" aria-label="Demo impact snapshot">
+      <section
+        ref={impactReveal.ref}
+        className={`section--tight reveal ${impactReveal.visible ? 'is-visible' : ''}`}
+        aria-label="Demo impact snapshot"
+      >
         <div className="container">
           <div className="impact-strip">
             <div className="impact-strip-top">
@@ -269,7 +290,10 @@ export const HomePage: React.FC<HomePageProps> = ({
       </section>
 
       {/* Featured Sample Donations */}
-      <section className="section">
+      <section
+        ref={featuredReveal.ref}
+        className={`section reveal ${featuredReveal.visible ? 'is-visible' : ''}`}
+      >
         <div className="container">
           <div className="section-header">
             <div>
@@ -319,7 +343,11 @@ export const HomePage: React.FC<HomePageProps> = ({
       </section>
 
       {/* Optional Judge Technical Notes + Prominent Food Safety Notice */}
-      <section className="section--tight" style={{ paddingBottom: 56 }}>
+      <section
+        ref={safetyReveal.ref}
+        className={`section--tight reveal ${safetyReveal.visible ? 'is-visible' : ''}`}
+        style={{ paddingBottom: 56 }}
+      >
         <div className="container" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <details className="tech-details">
             <summary>How it works — optional technical notes for judges</summary>
@@ -367,6 +395,17 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         </div>
       </section>
+
+      {storyOpen && (
+        <StoryOverlay
+          key={selectedCity}
+          open={storyOpen}
+          selectedCity={selectedCity}
+          onClose={() => setStoryOpen(false)}
+          onNavigate={onNavigate}
+          restoreFocusRef={launchStoryBtnRef}
+        />
+      )}
     </div>
   );
 };
