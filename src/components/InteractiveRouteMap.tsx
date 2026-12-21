@@ -1,8 +1,10 @@
 import React from 'react';
-import type { RoutePlan } from '../types';
+import type { CityId, RoutePlan } from '../types';
+import { getCityConfig } from '../data/cities';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
 interface InteractiveRouteMapProps {
+  city: CityId;
   plan: RoutePlan;
   selectedDonationId?: string | null;
   onSelectDonation?: (id: string) => void;
@@ -13,10 +15,12 @@ interface InteractiveRouteMapProps {
  * shorter pickup order. Clearly marked as a simulated estimate (no live GPS).
  */
 export const InteractiveRouteMap: React.FC<InteractiveRouteMapProps> = ({
+  city,
   plan,
   selectedDonationId,
   onSelectDonation,
 }) => {
+  const cityConfig = getCityConfig(city);
   const reducedMotion = useReducedMotion();
   const width = 680;
   const height = 390;
@@ -24,10 +28,10 @@ export const InteractiveRouteMap: React.FC<InteractiveRouteMapProps> = ({
 
   const lats = plan.orderedPoints.map((p) => p.lat);
   const lngs = plan.orderedPoints.map((p) => p.lng);
-  const minLat = Math.min(...lats, 12.912) - 0.014;
-  const maxLat = Math.max(...lats, 13.005) + 0.014;
-  const minLng = Math.min(...lngs, 77.56) - 0.018;
-  const maxLng = Math.max(...lngs, 77.648) + 0.018;
+  const minLat = Math.min(...lats, cityConfig.mapBounds.minLat) - 0.012;
+  const maxLat = Math.max(...lats, cityConfig.mapBounds.maxLat) + 0.012;
+  const minLng = Math.min(...lngs, cityConfig.mapBounds.minLng) - 0.014;
+  const maxLng = Math.max(...lngs, cityConfig.mapBounds.maxLng) + 0.014;
 
   const project = (lat: number, lng: number) => {
     const x = pad + ((lng - minLng) / Math.max(maxLng - minLng, 0.01)) * (width - pad * 2);
@@ -46,6 +50,11 @@ export const InteractiveRouteMap: React.FC<InteractiveRouteMapProps> = ({
       : '';
 
   const hubCoord = project(plan.ngo.location.lat, plan.ngo.location.lng);
+  const hasStopBelowHub = plan.stops.some((s) => {
+    const p = project(s.donation.location.lat, s.donation.location.lng);
+    return Math.abs(p.x - hubCoord.x) < 90 && p.y > hubCoord.y && p.y - hubCoord.y < 68;
+  });
+  const hubLabelY = hasStopBelowHub ? -40 : 19;
   const hubLabel = plan.ngo.orgName.length > 22 ? `${plan.ngo.orgName.slice(0, 20)}…` : plan.ngo.orgName;
   const hubLabelW = Math.max(126, hubLabel.length * 6.4 + 20);
 
@@ -58,7 +67,7 @@ export const InteractiveRouteMap: React.FC<InteractiveRouteMapProps> = ({
           <span className="legend-dot-item"><span className="legend-dot" style={{ background: '#b84f18' }} />Needs pickup soon</span>
         </div>
         <div className="route-map-actions">
-          <span className="mono-pill">Simulated map — not live GPS</span>
+          <span className="mono-pill">Simulated {cityConfig.label} map — not live GPS</span>
           {googleMapsUrl && (
             <a href={googleMapsUrl} target="_blank" rel="noopener noreferrer" className="btn btn--secondary btn--sm">
               Open in Google Maps ↗
@@ -137,7 +146,7 @@ export const InteractiveRouteMap: React.FC<InteractiveRouteMapProps> = ({
           <circle r="20" fill="rgba(220,109,47,0.18)" />
           <circle r="13" fill="#dc6d2f" stroke="#fffdf8" strokeWidth="2.5" />
           <text y="4" textAnchor="middle" fill="#fff" fontFamily="JetBrains Mono, monospace" fontSize="10" fontWeight="700">H</text>
-          <g transform={`translate(${-hubLabelW / 2}, 19)`}>
+          <g transform={`translate(${-hubLabelW / 2}, ${hubLabelY})`}>
             <rect width={hubLabelW} height="22" rx="6" fill="#dc6d2f" />
             <text x={hubLabelW / 2} y="14.5" textAnchor="middle" fill="#fff" fontFamily="Plus Jakarta Sans, sans-serif" fontSize="9.5" fontWeight="700">
               {hubLabel}

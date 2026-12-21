@@ -1,29 +1,41 @@
 import React, { useMemo, useState } from 'react';
-import type { AppPage, Donation, DonationStatus, FoodCategory } from '../types';
+import type { AppPage, CityId, Donation, DonationStatus, FoodCategory } from '../types';
+import { CITY_LIST, getCityConfig } from '../data/cities';
 import { CATEGORY_LIST, getEffectiveStatus } from '../utils/format';
 import { isUrgentPriority } from '../utils/intelligence';
 import { DonationCard } from '../components/DonationCard';
-import { IconAlert, IconBox, IconSearch } from '../components/Icons';
+import { IconAlert, IconBox, IconMapPin, IconRefresh, IconSearch } from '../components/Icons';
 
 interface FindFoodPageProps {
+  selectedCity: CityId;
   donations: Donation[];
   storageError: string | null;
+  onCityChange: (city: CityId) => void;
   onNavigate: (page: AppPage) => void;
   onClaim: (donation: Donation) => void;
+  onOpenReset: () => void;
 }
 
 type StatusFilter = 'all' | 'urgent' | DonationStatus;
 
 export const FindFoodPage: React.FC<FindFoodPageProps> = ({
+  selectedCity,
   donations,
   storageError,
+  onCityChange,
   onNavigate,
   onClaim,
+  onOpenReset,
 }) => {
+  const cityConfig = getCityConfig(selectedCity);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<'all' | FoodCategory>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [vegOnly, setVegOnly] = useState(false);
+
+  const openTotal = donations.filter((d) => getEffectiveStatus(d) === 'available').length;
+  const urgentCount = donations.filter((d) => isUrgentPriority(d)).length;
+  const otherCities = CITY_LIST.filter((c) => c.id !== selectedCity);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -50,18 +62,19 @@ export const FindFoodPage: React.FC<FindFoodPageProps> = ({
       });
   }, [donations, query, category, statusFilter, vegOnly]);
 
-  const urgentCount = donations.filter((d) => isUrgentPriority(d)).length;
+  const hasActiveFilters = Boolean(query.trim() || category !== 'all' || statusFilter !== 'all' || vegOnly);
 
   return (
     <div className="page-transition">
       <section className="page-header">
         <div className="container">
-          <span className="section-kicker">Step 2 of demo · NGO</span>
-          <h1>Find available food</h1>
+          <span className="section-kicker">Step 2 of demo · NGO · {cityConfig.label}</span>
+          <h1>Find available food in {cityConfig.label}</h1>
           <p>
-            Browse sample donations and open any card to see why it fits an NGO.
-            Donor contact details stay hidden until a listing is claimed, and
-            items past their deadline are closed.
+            Browse sample demo donations across {cityConfig.label} neighbourhoods
+            and open any card to see why it fits a nearby sample NGO. Donor
+            contact details stay hidden until claimed, and changing cities
+            switches sample data only (not a live delivery network).
           </p>
         </div>
       </section>
@@ -69,6 +82,25 @@ export const FindFoodPage: React.FC<FindFoodPageProps> = ({
       <section className="container" style={{ paddingBottom: 56 }}>
         {storageError && (
           <div className="alert-banner alert-banner--error"><IconAlert size={16} /> {storageError}</div>
+        )}
+
+        {openTotal === 0 && (
+          <div className="alert-banner alert-banner--info" style={{ marginBottom: 18 }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 'var(--text-sm)' }}>
+              <IconMapPin size={16} />
+              <span>
+                <strong>No open sample donations in {cityConfig.label} right now.</strong> All current items in {cityConfig.label} have been claimed or passed their deadline.
+              </span>
+            </span>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button type="button" className="btn btn--primary btn--sm" onClick={() => onNavigate({ name: 'donate' })}>
+                Donate food
+              </button>
+              <button type="button" className="btn btn--secondary btn--sm" onClick={onOpenReset}>
+                <IconRefresh size={13} /> Reset {cityConfig.label}
+              </button>
+            </div>
+          </div>
         )}
 
         <div className="filter-panel">
@@ -80,7 +112,7 @@ export const FindFoodPage: React.FC<FindFoodPageProps> = ({
                 id="find-search"
                 type="search"
                 className="field-input"
-                placeholder="Search food name, area, or donor..."
+                placeholder={`Search food name, ${cityConfig.label} area, or donor...`}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -88,7 +120,7 @@ export const FindFoodPage: React.FC<FindFoodPageProps> = ({
             <select id="find-status" aria-label="Filter by availability" className="field-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}>
               <option value="all">All statuses ({donations.length})</option>
               <option value="urgent">Pickup soon ({urgentCount})</option>
-              <option value="available">Available</option>
+              <option value="available">Available ({openTotal})</option>
               <option value="claimed">Claimed / awaiting pickup</option>
               <option value="completed">Completed</option>
               <option value="expired">Past deadline (closed)</option>
@@ -112,17 +144,46 @@ export const FindFoodPage: React.FC<FindFoodPageProps> = ({
         </div>
 
         <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)', marginBottom: 16, fontWeight: 600 }}>
-          Showing {filtered.length} of {donations.length} listings (sample items are tagged “Sample”)
+          Showing {filtered.length} of {donations.length} {cityConfig.label} listings ({openTotal} open now · sample items are tagged “Sample”)
         </p>
 
         {filtered.length === 0 ? (
           <div className="state-panel">
             <div className="state-panel-icon"><IconBox size={26} /></div>
-            <h2>No matching listings</h2>
-            <p>Clear your filters or post a new food donation.</p>
-            <button type="button" className="btn btn--secondary" onClick={() => { setQuery(''); setCategory('all'); setStatusFilter('all'); setVegOnly(false); }}>
-              Clear filters
-            </button>
+            <h2>
+              {openTotal === 0 && (statusFilter === 'available' || statusFilter === 'urgent')
+                ? `No open sample donations in ${cityConfig.label}`
+                : `No matching listings in ${cityConfig.label}`}
+            </h2>
+            <p>
+              {hasActiveFilters
+                ? `No ${cityConfig.label} demo listings match those filters. Clear filters, post a new food donation, or switch to another demo city.`
+                : `Post a sample donation in ${cityConfig.label}, reset this city’s demo data, or try another city.`}
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  className="btn btn--secondary"
+                  onClick={() => { setQuery(''); setCategory('all'); setStatusFilter('all'); setVegOnly(false); }}
+                >
+                  Clear filters
+                </button>
+              )}
+              <button type="button" className="btn btn--primary" onClick={() => onNavigate({ name: 'donate' })}>
+                Donate food in {cityConfig.label}
+              </button>
+              {otherCities.map((c) => (
+                <button key={c.id} type="button" className="btn btn--ghost" onClick={() => onCityChange(c.id)}>
+                  Try {c.label} sample data
+                </button>
+              ))}
+              {openTotal === 0 && (
+                <button type="button" className="btn btn--secondary" onClick={onOpenReset}>
+                  <IconRefresh size={14} /> Reset {cityConfig.label} demo
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <div className="donations-grid">

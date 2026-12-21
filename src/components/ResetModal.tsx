@@ -3,12 +3,14 @@ import { IconClose, IconRefresh } from './Icons';
 
 interface ResetModalProps {
   open: boolean;
+  cityLabel: string;
   onClose: () => void;
   onConfirm: () => void;
 }
 
 export const ResetModal: React.FC<ResetModalProps> = ({
   open,
+  cityLabel,
   onClose,
   onConfirm,
 }) => {
@@ -35,7 +37,7 @@ export const ResetModal: React.FC<ResetModalProps> = ({
     >
       <div className="modal-dialog" style={{ maxWidth: 440 }}>
         <div className="modal-header">
-          <h2 id="reset-modal-title">Reset demo data?</h2>
+          <h2 id="reset-modal-title">Reset {cityLabel} demo data?</h2>
           <button
             type="button"
             className="modal-close-btn"
@@ -47,9 +49,9 @@ export const ResetModal: React.FC<ResetModalProps> = ({
         </div>
 
         <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-secondary)', lineHeight: 1.6 }}>
-          This restores the original 8 sample food listings with fresh pickup deadlines,
-          resets the simulated alert log and counters, and clears any listings or claims
-          you added during this demo run.
+          This restores the original 8 sample food listings for <strong>{cityLabel}</strong> with fresh pickup deadlines,
+          resets the simulated alert log and counters for {cityLabel}, and clears any listings or claims
+          you added in this city. Your selected city (<strong>{cityLabel}</strong>) will stay selected.
         </p>
 
         <div className="modal-footer">
@@ -63,7 +65,7 @@ export const ResetModal: React.FC<ResetModalProps> = ({
             onClick={onConfirm}
           >
             <IconRefresh size={16} />
-            Reset demo data
+            Reset {cityLabel} demo
           </button>
         </div>
       </div>

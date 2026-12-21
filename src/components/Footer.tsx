@@ -4,11 +4,12 @@ import { LogoMark } from './Logo';
 import { IconRefresh } from './Icons';
 
 interface FooterProps {
+  cityLabel: string;
   onNavigate: (page: AppPage) => void;
   onOpenReset: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenReset }) => (
+export const Footer: React.FC<FooterProps> = ({ cityLabel, onNavigate, onOpenReset }) => (
   <footer className="footer">
     <div className="container">
       <div className="footer-grid">
@@ -20,8 +21,10 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenReset }) => (
             </span>
           </div>
           <p className="footer-desc">
-            College hackathon demo helping canteens, restaurants, and events
-            share surplus food with nearby NGOs and shelters.
+            College hackathon demo based in Bengaluru, helping canteens,
+            restaurants, and events share surplus food with nearby NGOs and
+            shelters. Currently viewing <strong>{cityLabel}</strong> sample data
+            (Bengaluru, Delhi, and Mumbai demo sets available in the header).
           </p>
         </div>
 
@@ -44,18 +47,19 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenReset }) => (
           <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-on-dark-muted)', lineHeight: 1.55, marginBottom: 12 }}>
             FoodBridge does not inspect, certify, or guarantee food safety.
             Donors remain responsible for following local food-safety rules.
-            Sample listings, SMS alerts, pickup codes, routes, and impact
-            numbers are clearly labeled demo data.
+            Sample listings, organizations, SMS alerts, pickup codes, routes,
+            and impact numbers are clearly labeled demo data — switching cities
+            changes sample data only, not a live delivery network.
           </p>
           <button type="button" className="btn btn--secondary btn--sm" onClick={onOpenReset}>
-            <IconRefresh size={14} /> Reset demo data
+            <IconRefresh size={14} /> Reset {cityLabel} demo
           </button>
         </div>
       </div>
 
       <div className="footer-bottom">
-        <span>FoodBridge — Good food deserves another destination</span>
-        <span>Donor contact privacy enforced until accepted</span>
+        <span>FoodBridge — Based in Bengaluru · Demo cities: Bengaluru, Delhi, Mumbai</span>
+        <span>Donor contact privacy enforced until claimed</span>
       </div>
     </div>
   </footer>

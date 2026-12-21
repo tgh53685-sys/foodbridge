@@ -1,11 +1,13 @@
 import type {
   ActivityEvent,
+  CityId,
   ComplaintItem,
   Donation,
   NotificationItem,
   RatingItem,
   UserProfile,
 } from '../types';
+import { DEFAULT_CITY, isCityId } from '../data/cities';
 import {
   createSampleActivity,
   createSampleComplaints,
@@ -15,7 +17,12 @@ import {
   createSampleUsers,
 } from '../data/sampleData';
 
-const KEY = 'foodbridge_platform_v3';
+const CITY_PREF_KEY = 'foodbridge_selected_city_v1';
+const LEGACY_KEY_BLR = 'foodbridge_platform_v3';
+
+function snapshotKey(city: CityId): string {
+  return `foodbridge_platform_v4_${city}`;
+}
 
 export interface LocalSnapshot {
   users: UserProfile[];
@@ -30,30 +37,53 @@ export interface LoadResult extends LocalSnapshot {
   storageError: string | null;
 }
 
-export function createFreshSnapshot(): LocalSnapshot {
-  const donations = createSampleDonations();
+export function loadSelectedCity(): CityId {
+  try {
+    const saved = window.localStorage.getItem(CITY_PREF_KEY);
+    if (isCityId(saved)) return saved;
+  } catch {
+    // ignore storage read error
+  }
+  return DEFAULT_CITY;
+}
+
+export function saveSelectedCity(city: CityId): void {
+  try {
+    window.localStorage.setItem(CITY_PREF_KEY, city);
+  } catch {
+    // ignore storage write error
+  }
+}
+
+export function createFreshSnapshot(city: CityId = DEFAULT_CITY): LocalSnapshot {
+  const donations = createSampleDonations(city);
   return {
-    users: createSampleUsers(),
+    users: createSampleUsers(city),
     donations,
     activity: createSampleActivity(donations),
-    notifications: createSampleNotifications(),
-    ratings: createSampleRatings(),
-    complaints: createSampleComplaints(),
+    notifications: createSampleNotifications(city),
+    ratings: createSampleRatings(city),
+    complaints: createSampleComplaints(city),
   };
 }
 
-export function loadLocalSnapshot(): LoadResult {
+export function loadLocalSnapshot(city: CityId = DEFAULT_CITY): LoadResult {
   try {
-    const raw = window.localStorage.getItem(KEY);
+    const key = snapshotKey(city);
+    let raw = window.localStorage.getItem(key);
+    // Seamlessly carry over any previous Bengaluru demo snapshot if present
+    if (!raw && city === 'bengaluru') {
+      raw = window.localStorage.getItem(LEGACY_KEY_BLR);
+    }
     if (!raw) {
-      const snap = createFreshSnapshot();
-      saveLocalSnapshot(snap);
+      const snap = createFreshSnapshot(city);
+      saveLocalSnapshot(snap, city);
       return { ...snap, storageError: null };
     }
     const parsed = JSON.parse(raw) as Partial<LocalSnapshot>;
     if (!Array.isArray(parsed.donations) || !Array.isArray(parsed.users)) {
-      const snap = createFreshSnapshot();
-      saveLocalSnapshot(snap);
+      const snap = createFreshSnapshot(city);
+      saveLocalSnapshot(snap, city);
       return { ...snap, storageError: null };
     }
     return {
@@ -67,23 +97,23 @@ export function loadLocalSnapshot(): LoadResult {
     };
   } catch {
     return {
-      ...createFreshSnapshot(),
+      ...createFreshSnapshot(city),
       storageError: 'Browser local storage is unavailable; changes persist only for this session.',
     };
   }
 }
 
-export function saveLocalSnapshot(snap: LocalSnapshot): string | null {
+export function saveLocalSnapshot(snap: LocalSnapshot, city: CityId = DEFAULT_CITY): string | null {
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(snap));
+    window.localStorage.setItem(snapshotKey(city), JSON.stringify(snap));
     return null;
   } catch {
     return 'Storage quota reached (tip: upload smaller photos). Changes stay active in memory.';
   }
 }
 
-export function resetLocalSnapshot(): LoadResult {
-  const snap = createFreshSnapshot();
-  const storageError = saveLocalSnapshot(snap);
+export function resetLocalSnapshot(city: CityId = DEFAULT_CITY): LoadResult {
+  const snap = createFreshSnapshot(city);
+  const storageError = saveLocalSnapshot(snap, city);
   return { ...snap, storageError };
 }

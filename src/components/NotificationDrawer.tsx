@@ -12,6 +12,7 @@ import {
 
 interface NotificationDrawerProps {
   open: boolean;
+  cityLabel: string;
   notifications: NotificationItem[];
   onClose: () => void;
   onMarkAllRead: () => void;
@@ -23,6 +24,7 @@ type LogFilter = 'all' | 'urgent' | 'claims' | 'posts' | 'trust';
 
 export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
   open,
+  cityLabel,
   notifications,
   onClose,
   onMarkAllRead,
@@ -65,7 +67,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
         <div className="notif-drawer-header">
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-              <span className="ops-live-tag"><span className="ops-live-dot" />Demo alert log</span>
+              <span className="ops-live-tag"><span className="ops-live-dot" />Demo alert log · {cityLabel}</span>
               {unreadCount > 0 && <span className="mono-badge">{unreadCount} unread</span>}
             </div>
             <h2 id="notif-drawer-title">Simulated alert log</h2>

@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import type { AppPage, UserProfile, UserRole } from '../types';
+import type { AppPage, CityId, UserProfile, UserRole } from '../types';
+import { getCityConfig } from '../data/cities';
 import { VerificationBadge } from '../components/VerificationBadge';
 import { IconArrowRight, IconLogOut, IconShield, IconUser } from '../components/Icons';
 
 interface AuthPageProps {
+  selectedCity: CityId;
   currentUser: UserProfile | null;
   users: UserProfile[];
   apiMode: 'sqlite-api' | 'local-demo';
@@ -22,13 +24,14 @@ interface AuthPageProps {
   onNavigate: (page: AppPage) => void;
 }
 
-const DEMO_CREDS: Array<{ role: UserRole; label: string; email: string; pass: string; desc: string }> = [
-  { role: 'donor', label: 'Donor Demo', email: 'donor@foodbridge.demo', pass: 'Donor@123', desc: 'TechFest Hospitality & Canteen (Verified)' },
-  { role: 'ngo', label: 'NGO Demo', email: 'ngo@foodbridge.demo', pass: 'Ngo@1234', desc: 'Community Plate NGO (Verified, 85 kg)' },
-  { role: 'admin', label: 'Admin Demo', email: 'admin@foodbridge.demo', pass: 'Admin@123', desc: 'FoodBridge Verification & Ops Desk' },
-];
+const DEFAULT_ROLE_PASSWORDS: Record<UserRole, string> = {
+  donor: 'Donor@123',
+  ngo: 'Ngo@1234',
+  admin: 'Admin@123',
+};
 
 export const AuthPage: React.FC<AuthPageProps> = ({
+  selectedCity,
   currentUser,
   users,
   apiMode,
@@ -37,6 +40,16 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   onLogout,
   onNavigate,
 }) => {
+  const cityConfig = getCityConfig(selectedCity);
+  const demoDonor = users.find((u) => u.role === 'donor' && u.verificationStatus === 'verified') || users.find((u) => u.role === 'donor');
+  const demoNgo = users.find((u) => u.role === 'ngo' && u.verificationStatus === 'verified') || users.find((u) => u.role === 'ngo');
+  const demoAdmin = users.find((u) => u.role === 'admin');
+  const demoCreds: Array<{ role: UserRole; label: string; email: string; pass: string; desc: string }> = [
+    ...(demoDonor ? [{ role: 'donor' as UserRole, label: `Donor Demo (${cityConfig.label})`, email: demoDonor.email, pass: DEFAULT_ROLE_PASSWORDS.donor, desc: `${demoDonor.orgName} — ${demoDonor.area}` }] : []),
+    ...(demoNgo ? [{ role: 'ngo' as UserRole, label: `NGO Demo (${cityConfig.label})`, email: demoNgo.email, pass: DEFAULT_ROLE_PASSWORDS.ngo, desc: `${demoNgo.orgName} (${demoNgo.capacityKg} kg cap.)` }] : []),
+    ...(demoAdmin ? [{ role: 'admin' as UserRole, label: 'Admin Demo', email: demoAdmin.email, pass: DEFAULT_ROLE_PASSWORDS.admin, desc: 'FoodBridge Verification & Ops Desk' }] : []),
+  ];
+
   const [tab, setTab] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -44,7 +57,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const [regName, setRegName] = useState('');
   const [regOrg, setRegOrg] = useState('');
   const [regPhone, setRegPhone] = useState('');
-  const [regArea, setRegArea] = useState('North Campus — Student Union');
+  const [regArea, setRegArea] = useState(cityConfig.areas[0].label);
   const [regCapacity, setRegCapacity] = useState('40');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -218,7 +231,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           </div>
 
           <div className="matches-list">
-            {DEMO_CREDS.map((c) => {
+            {demoCreds.map((c) => {
               const matchedUser = users.find((u) => u.email === c.email);
               return (
                 <button

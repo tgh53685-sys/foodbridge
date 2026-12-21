@@ -1,24 +1,30 @@
 import React, { useMemo, useState } from 'react';
-import type { AppPage, Donation, UserProfile } from '../types';
+import type { AppPage, CityId, Donation, UserProfile } from '../types';
+import { getCityConfig } from '../data/cities';
 import { getEffectiveStatus, formatTimeRemaining } from '../utils/format';
 import { isUrgentPriority, optimizePickupRoute } from '../utils/intelligence';
 import { InteractiveRouteMap } from '../components/InteractiveRouteMap';
 import { VerificationBadge } from '../components/VerificationBadge';
-import { IconClock, IconMap, IconTruck } from '../components/Icons';
+import { IconClock, IconMap, IconRefresh, IconTruck } from '../components/Icons';
 
 interface RouteOptimizerPageProps {
+  selectedCity: CityId;
   donations: Donation[];
   users: UserProfile[];
   currentUser: UserProfile | null;
   onNavigate: (page: AppPage) => void;
+  onOpenReset: () => void;
 }
 
 export const RouteOptimizerPage: React.FC<RouteOptimizerPageProps> = ({
+  selectedCity,
   donations,
   users,
   currentUser,
   onNavigate,
+  onOpenReset,
 }) => {
+  const cityConfig = getCityConfig(selectedCity);
   const ngos = useMemo(
     () =>
       users
@@ -33,7 +39,9 @@ export const RouteOptimizerPage: React.FC<RouteOptimizerPageProps> = ({
   );
 
   const [selectedNgoId, setSelectedNgoId] = useState(
-    (currentUser?.role === 'ngo' ? currentUser.id : ngos[0]?.id) || ''
+    (currentUser?.role === 'ngo' && ngos.some((n) => n.id === currentUser.id)
+      ? currentUser.id
+      : ngos[0]?.id) || ''
   );
 
   const eligibleDonations = useMemo(
@@ -45,10 +53,27 @@ export const RouteOptimizerPage: React.FC<RouteOptimizerPageProps> = ({
     [donations]
   );
 
-  const [selectedIds, setSelectedIds] = useState<string[]>(() =>
-    eligibleDonations.slice(0, 4).map((d) => d.id)
-  );
+  const [selectionState, setSelectionState] = useState<{ city: CityId; ids: string[] } | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
+
+  const cityEligibleIds = useMemo(() => new Set(eligibleDonations.map((d) => d.id)), [eligibleDonations]);
+  const selectedIds = useMemo(() => {
+    if (selectionState && selectionState.city === selectedCity) {
+      return selectionState.ids.filter((id) => cityEligibleIds.has(id));
+    }
+    return eligibleDonations.slice(0, 4).map((d) => d.id);
+  }, [selectionState, selectedCity, cityEligibleIds, eligibleDonations]);
+
+  const setSelectedIds = (updater: string[] | ((prev: string[]) => string[])) => {
+    setSelectionState((prev) => {
+      const current =
+        prev && prev.city === selectedCity
+          ? prev.ids.filter((id) => cityEligibleIds.has(id))
+          : eligibleDonations.slice(0, 4).map((d) => d.id);
+      const next = typeof updater === 'function' ? updater(current) : updater;
+      return { city: selectedCity, ids: next };
+    });
+  };
 
   const activeNgo = ngos.find((n) => n.id === selectedNgoId) || ngos[0];
 
@@ -68,8 +93,11 @@ export const RouteOptimizerPage: React.FC<RouteOptimizerPageProps> = ({
     return (
       <div className="container" style={{ paddingBlock: 56 }}>
         <div className="state-panel">
-          <h1>No sample NGO available</h1>
-          <p>Reset demo data to load sample pickup hubs.</p>
+          <h1>No sample NGO available in {cityConfig.label}</h1>
+          <p>Reset demo data to load sample pickup hubs for {cityConfig.label}.</p>
+          <button type="button" className="btn btn--secondary" onClick={onOpenReset}>
+            <IconRefresh size={14} /> Reset {cityConfig.label} demo
+          </button>
         </div>
       </div>
     );
@@ -79,12 +107,12 @@ export const RouteOptimizerPage: React.FC<RouteOptimizerPageProps> = ({
     <div className="page-transition">
       <section className="page-header">
         <div className="container">
-          <span className="section-kicker">Demo planner · Not live GPS</span>
+          <span className="section-kicker">Demo planner · {cityConfig.label} · Not live GPS</span>
           <h1>Finds a shorter pickup order</h1>
           <p>
-            When an NGO picks up multiple donations in one trip, choose the
-            stops below to see a suggested order that reduces driving distance
-            and puts urgent deadlines earlier.
+            When a sample NGO in {cityConfig.label} picks up multiple donations in
+            one trip, choose stops below to see a suggested order that reduces
+            straight-line distance and puts urgent deadlines earlier.
           </p>
         </div>
       </section>
@@ -109,13 +137,14 @@ export const RouteOptimizerPage: React.FC<RouteOptimizerPageProps> = ({
           <div className="kpi-card">
             <span className="kpi-label">Stops selected</span>
             <div className="kpi-value">{plan.stops.length}</div>
-            <span className="kpi-sub">Start &amp; return: {activeNgo.orgName.slice(0, 20)}</span>
+            <span className="kpi-sub">Hub: {activeNgo.orgName}</span>
           </div>
         </div>
 
         <div className="route-layout">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
             <InteractiveRouteMap
+              city={selectedCity}
               plan={plan}
               selectedDonationId={focusedId}
               onSelectDonation={(id) => {
@@ -130,7 +159,21 @@ export const RouteOptimizerPage: React.FC<RouteOptimizerPageProps> = ({
                 <h2 style={{ fontSize: '1.15rem' }}>Suggested pickup order</h2>
               </div>
 
-              {plan.stops.length === 0 ? (
+              {eligibleDonations.length === 0 ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'flex-start' }}>
+                  <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-muted)' }}>
+                    No open or pending sample pickups in {cityConfig.label} right now. Post a donation or reset {cityConfig.label} demo data to plan a route.
+                  </p>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <button type="button" className="btn btn--primary btn--sm" onClick={() => onNavigate({ name: 'donate' })}>
+                      Donate food
+                    </button>
+                    <button type="button" className="btn btn--secondary btn--sm" onClick={onOpenReset}>
+                      <IconRefresh size={13} /> Reset {cityConfig.label} demo
+                    </button>
+                  </div>
+                </div>
+              ) : plan.stops.length === 0 ? (
                 <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-muted)' }}>
                   Check one or more donations on the right to calculate a pickup order.
                 </p>

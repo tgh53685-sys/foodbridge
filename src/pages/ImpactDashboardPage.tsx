@@ -1,5 +1,6 @@
 import React from 'react';
-import type { ActivityEvent, AppPage, Donation, NotificationItem, UserProfile } from '../types';
+import type { ActivityEvent, AppPage, CityId, Donation, NotificationItem, UserProfile } from '../types';
+import { getCityConfig } from '../data/cities';
 import {
   computeImpactStats,
   formatClockTime,
@@ -19,6 +20,7 @@ import {
 } from '../components/Icons';
 
 interface ImpactDashboardPageProps {
+  selectedCity: CityId;
   donations: Donation[];
   users: UserProfile[];
   activity: ActivityEvent[];
@@ -30,6 +32,7 @@ interface ImpactDashboardPageProps {
 }
 
 export const ImpactDashboardPage: React.FC<ImpactDashboardPageProps> = ({
+  selectedCity,
   donations,
   users,
   activity,
@@ -39,6 +42,7 @@ export const ImpactDashboardPage: React.FC<ImpactDashboardPageProps> = ({
   onOpenNotifications,
   onOpenReset,
 }) => {
+  const cityConfig = getCityConfig(selectedCity);
   const stats = computeImpactStats(donations, users);
 
   const animatedMeals = useCountUp(stats.servingsRescued);
@@ -53,10 +57,12 @@ export const ImpactDashboardPage: React.FC<ImpactDashboardPageProps> = ({
       <section className="page-header">
         <div className="container" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16 }}>
           <div>
-            <span className="section-kicker">Demo impact estimates</span>
-            <h1>Impact dashboard</h1>
+            <span className="section-kicker">Demo impact estimates · {cityConfig.label}</span>
+            <h1>{cityConfig.label} impact dashboard</h1>
             <p>
-              Numbers below update live from {apiMode === 'sqlite-api' ? 'saved local server records' : 'your browser storage'}. Because this uses sample listings, values are demo estimates rather than verified real-world impact.
+              Numbers below update live from {cityConfig.label} records in{' '}
+              {apiMode === 'sqlite-api' ? 'saved local server storage' : 'your browser storage'}.
+              Because this uses sample listings, values are demo estimates rather than verified real-world impact.
             </p>
           </div>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -64,7 +70,7 @@ export const ImpactDashboardPage: React.FC<ImpactDashboardPageProps> = ({
               <IconActivity size={14} /> Open simulated alert log
             </button>
             <button type="button" className="btn btn--ghost btn--sm" onClick={onOpenReset}>
-              <IconRefresh size={14} /> Reset demo
+              <IconRefresh size={14} /> Reset {cityConfig.label}
             </button>
           </div>
         </div>
@@ -75,7 +81,7 @@ export const ImpactDashboardPage: React.FC<ImpactDashboardPageProps> = ({
           <span style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 'var(--text-xs)' }}>
             <IconShield size={16} />
             <span>
-              <strong>About these estimates:</strong> Counts add up the current app records ({stats.totalPosted} sample/posted listings, {stats.activeNgos} sample NGOs, {stats.activeDonors} sample donors). CO₂e and water figures are rough textbook estimates (~2.5 kg CO₂e and ~1,000 L water per kg of food) — not independently audited impact.
+              <strong>About these estimates ({cityConfig.label}):</strong> Counts add up the current {cityConfig.label} demo records ({stats.totalPosted} sample/posted listings, {stats.activeNgos} sample NGOs, {stats.activeDonors} sample donors). CO₂e and water figures are rough textbook estimates (~2.5 kg CO₂e and ~1,000 L water per kg of food) — not independently audited impact.
             </span>
           </span>
         </div>

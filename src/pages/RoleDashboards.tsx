@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import type {
   AppPage,
+  CityId,
   ComplaintItem,
   Donation,
   FoodCategory,
@@ -8,6 +9,7 @@ import type {
   UserProfile,
   VerificationStatus,
 } from '../types';
+import { CITY_LIST, getCityConfig } from '../data/cities';
 import {
   CATEGORY_LIST,
   computeImpactStats,
@@ -25,6 +27,7 @@ import {
   IconAlert,
   IconArrowRight,
   IconMap,
+  IconRefresh,
   IconShield,
   IconSparkles,
 } from '../components/Icons';
@@ -33,12 +36,14 @@ import {
    1. DONOR DASHBOARD
    ========================================================================== */
 export const DonorDashboardPage: React.FC<{
+  selectedCity: CityId;
   currentUser: UserProfile | null;
   donations: Donation[];
   users: UserProfile[];
   ratings: RatingItem[];
   onNavigate: (page: AppPage) => void;
-}> = ({ currentUser, donations, users, ratings, onNavigate }) => {
+}> = ({ selectedCity, currentUser, donations, users, ratings, onNavigate }) => {
+  const cityConfig = getCityConfig(selectedCity);
   const mine = useMemo(
     () =>
       currentUser
@@ -57,12 +62,12 @@ export const DonorDashboardPage: React.FC<{
       <div className="section-header">
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6, flexWrap: 'wrap' }}>
-            <span className="section-kicker" style={{ marginBottom: 0 }}>Donor dashboard</span>
+            <span className="section-kicker" style={{ marginBottom: 0 }}>Donor dashboard · {cityConfig.label}</span>
             {currentUser && <VerificationBadge status={currentUser.verificationStatus} compact />}
           </div>
-          <h1>{currentUser ? currentUser.orgName : 'Sample donor workspace (preview)'}</h1>
+          <h1>{currentUser ? currentUser.orgName : `Sample donor workspace (${cityConfig.label})`}</h1>
           <p className="section-subtitle">
-            Post surplus food, see why nearby NGOs fit, and follow each pickup to handoff.
+            Post surplus food in {cityConfig.label}, see why nearby sample NGOs fit, and follow each pickup to handoff.
           </p>
         </div>
         <button type="button" className="btn btn--primary" onClick={() => onNavigate({ name: 'donate' })}>
@@ -72,7 +77,7 @@ export const DonorDashboardPage: React.FC<{
 
       {!currentUser && (
         <div className="alert-banner alert-banner--info">
-          <span style={{ fontSize: 'var(--text-xs)' }}>Viewing a sample donor preview. Sign in with a sample Donor account to view only that organization’s listings.</span>
+          <span style={{ fontSize: 'var(--text-xs)' }}>Viewing a sample {cityConfig.label} donor preview. Sign in with a sample Donor account to view only that organization’s listings.</span>
           <button type="button" className="btn btn--secondary btn--sm" onClick={() => onNavigate({ name: 'auth' })}>Sign in</button>
         </div>
       )}
@@ -126,7 +131,7 @@ export const DonorDashboardPage: React.FC<{
                 );
               })}
               {mine.length === 0 && (
-                <tr><td colSpan={7} style={{ textAlign: 'center', color: 'var(--ink-muted)' }}>No donations posted yet.</td></tr>
+                <tr><td colSpan={7} style={{ textAlign: 'center', color: 'var(--ink-muted)' }}>No donations posted in {cityConfig.label} yet.</td></tr>
               )}
             </tbody>
           </table>
@@ -157,15 +162,19 @@ export const DonorDashboardPage: React.FC<{
    2. NGO DASHBOARD
    ========================================================================== */
 export const NgoDashboardPage: React.FC<{
+  selectedCity: CityId;
   currentUser: UserProfile | null;
   donations: Donation[];
   users: UserProfile[];
+  onCityChange: (city: CityId) => void;
   onNavigate: (page: AppPage) => void;
   onClaim: (d: Donation) => void;
+  onOpenReset: () => void;
   onUpdateNgoProfile: (userId: string, patch: Partial<UserProfile>) => Promise<void>;
-}> = ({ currentUser, donations, users, onNavigate, onClaim, onUpdateNgoProfile }) => {
+}> = ({ selectedCity, currentUser, donations, users, onCityChange, onNavigate, onClaim, onOpenReset, onUpdateNgoProfile }) => {
+  const cityConfig = getCityConfig(selectedCity);
   const activeNgo =
-    (currentUser?.role === 'ngo' ? currentUser : null) ||
+    (currentUser?.role === 'ngo' && users.some((u) => u.id === currentUser.id) ? currentUser : null) ||
     users.find((u) => u.role === 'ngo' && u.verificationStatus === 'verified') ||
     users.find((u) => u.role === 'ngo') ||
     null;
@@ -222,12 +231,12 @@ export const NgoDashboardPage: React.FC<{
       <div className="section-header">
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6, flexWrap: 'wrap' }}>
-            <span className="section-kicker" style={{ marginBottom: 0 }}>NGO dashboard · sample profile</span>
+            <span className="section-kicker" style={{ marginBottom: 0 }}>NGO dashboard · {cityConfig.label} sample</span>
             {activeNgo && <VerificationBadge status={activeNgo.verificationStatus} compact />}
           </div>
-          <h1>{activeNgo ? activeNgo.orgName : 'NGO workspace'}</h1>
+          <h1>{activeNgo ? activeNgo.orgName : `NGO workspace (${cityConfig.label})`}</h1>
           <p className="section-subtitle">
-            See suitable nearby listings, spot pickups closing soon, update your food preferences, and plan a shorter pickup order.
+            See suitable nearby {cityConfig.label} listings, spot pickups closing soon, update your food preferences, and plan a shorter pickup order.
           </p>
         </div>
         <button type="button" className="btn btn--secondary" onClick={() => onNavigate({ name: 'routes' })}>
@@ -257,7 +266,7 @@ export const NgoDashboardPage: React.FC<{
       <div className="detail-grid" style={{ gridTemplateColumns: 'minmax(0, 1.35fr) minmax(0, 0.75fr)' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           <section className="card-panel">
-            <h2 style={{ fontSize: '1.2rem', marginBottom: 14 }}>Suitable nearby listings</h2>
+            <h2 style={{ fontSize: '1.2rem', marginBottom: 14 }}>Suitable nearby listings ({cityConfig.label})</h2>
             <div className="matches-list">
               {openRanked.map(({ donation: d, match }) => (
                 <div key={d.id} className="match-row" style={{ flexWrap: 'wrap' }}>
@@ -285,7 +294,18 @@ export const NgoDashboardPage: React.FC<{
                 </div>
               ))}
               {openRanked.length === 0 && (
-                <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-muted)' }}>No open donations right now.</p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'flex-start' }}>
+                  <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-muted)' }}>
+                    No open sample donations in {cityConfig.label} right now. Post one, reset this city’s demo data, or switch cities.
+                  </p>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <button type="button" className="btn btn--primary btn--sm" onClick={() => onNavigate({ name: 'donate' })}>Donate food</button>
+                    <button type="button" className="btn btn--secondary btn--sm" onClick={onOpenReset}><IconRefresh size={13} /> Reset {cityConfig.label}</button>
+                    {CITY_LIST.filter((c) => c.id !== selectedCity).map((c) => (
+                      <button key={c.id} type="button" className="btn btn--ghost btn--sm" onClick={() => onCityChange(c.id)}>Try {c.label}</button>
+                    ))}
+                  </div>
+                </div>
               )}
             </div>
           </section>
@@ -365,6 +385,7 @@ export const NgoDashboardPage: React.FC<{
    3. ADMIN DASHBOARD
    ========================================================================== */
 export const AdminDashboardPage: React.FC<{
+  selectedCity: CityId;
   currentUser: UserProfile | null;
   users: UserProfile[];
   donations: Donation[];
@@ -372,7 +393,8 @@ export const AdminDashboardPage: React.FC<{
   onNavigate: (page: AppPage) => void;
   onVerifyUser: (userId: string, status: VerificationStatus, suspended?: boolean) => Promise<void>;
   onUpdateComplaint: (id: string, status: ComplaintItem['status'], note: string) => Promise<void>;
-}> = ({ currentUser, users, donations, complaints, onNavigate, onVerifyUser, onUpdateComplaint }) => {
+}> = ({ selectedCity, currentUser, users, donations, complaints, onNavigate, onVerifyUser, onUpdateComplaint }) => {
+  const cityConfig = getCityConfig(selectedCity);
   const [tab, setTab] = useState<'verification' | 'complaints' | 'donations'>('verification');
   const stats = computeImpactStats(donations, users);
   const nonAdmins = users.filter((u) => u.role !== 'admin');
@@ -383,10 +405,10 @@ export const AdminDashboardPage: React.FC<{
     <div className="page-transition container" style={{ paddingBlock: '28px 64px' }}>
       <div className="section-header">
         <div>
-          <span className="section-kicker">Admin review panel · sample data</span>
+          <span className="section-kicker">Admin review panel · {cityConfig.label} sample data</span>
           <h1>Verification &amp; issue review</h1>
           <p className="section-subtitle">
-            Review sample NGO and donor verification statuses, check reported issues, and see listings blocked after their pickup deadline.
+            Review {cityConfig.label} sample NGO and donor verification statuses, check reported issues, and see listings blocked after their pickup deadline.
           </p>
         </div>
         {currentUser?.role !== 'admin' && (

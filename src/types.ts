@@ -1,3 +1,5 @@
+export type CityId = 'bengaluru' | 'delhi' | 'mumbai';
+
 export type UserRole = 'donor' | 'ngo' | 'admin';
 
 export type VerificationStatus = 'verified' | 'pending' | 'unverified' | 'rejected';
@@ -47,6 +49,7 @@ export interface UserProfile {
   suspended: boolean;
   createdAt: string;
   isDemo: boolean;
+  city?: CityId;
 }
 
 export interface LifecycleEvent {
@@ -125,6 +128,7 @@ export interface Donation {
   image: string;
   photoDataUrl?: string;
   isDemo: boolean;
+  city?: CityId;
 }
 
 export interface NgMatchResult {
@@ -250,4 +254,5 @@ export interface NewDonationInput {
   safetyConfirmed: boolean;
   photoDataUrl?: string;
   aiAnalysis?: AIAnalysisResult;
+  city?: CityId;
 }

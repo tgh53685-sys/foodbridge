@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   ActivityEvent,
   AppPage,
+  CityId,
   ClaimInfo,
   ComplaintItem,
   Donation,
@@ -12,11 +13,14 @@ import type {
   UserProfile,
   VerificationStatus,
 } from './types';
+import { getCityConfig } from './data/cities';
 import { CATEGORY_IMAGE_MAP } from './data/sampleData';
 import {
   loadLocalSnapshot,
+  loadSelectedCity,
   resetLocalSnapshot,
   saveLocalSnapshot,
+  saveSelectedCity,
 } from './utils/storage';
 import { apiFetch, getAuthToken, probeApi, setAuthToken } from './utils/api';
 import { getEffectiveStatus } from './utils/format';
@@ -81,10 +85,27 @@ const DEMO_PASSWORDS: Record<string, string> = {
   'harbor@foodbridge.demo': 'Ngo@1234',
   'asha@foodbridge.demo': 'Ngo@1234',
   'citycare@foodbridge.demo': 'Ngo@1234',
+  'donor.delhi@foodbridge.demo': 'Donor@123',
+  'bakery.delhi@foodbridge.demo': 'Donor@123',
+  'bistro.delhi@foodbridge.demo': 'Donor@123',
+  'ngo.delhi@foodbridge.demo': 'Ngo@1234',
+  'shelter.delhi@foodbridge.demo': 'Ngo@1234',
+  'youth.delhi@foodbridge.demo': 'Ngo@1234',
+  'circle.delhi@foodbridge.demo': 'Ngo@1234',
+  'donor.mumbai@foodbridge.demo': 'Donor@123',
+  'bakery.mumbai@foodbridge.demo': 'Donor@123',
+  'bistro.mumbai@foodbridge.demo': 'Donor@123',
+  'ngo.mumbai@foodbridge.demo': 'Ngo@1234',
+  'shelter.mumbai@foodbridge.demo': 'Ngo@1234',
+  'pantry.mumbai@foodbridge.demo': 'Ngo@1234',
+  'circle.mumbai@foodbridge.demo': 'Ngo@1234',
   'admin@foodbridge.demo': 'Admin@123',
 };
 
 export function App() {
+  const [selectedCity, setSelectedCity] = useState<CityId>(() =>
+    typeof window !== 'undefined' ? loadSelectedCity() : 'bengaluru'
+  );
   const [apiBase, setApiBase] = useState<string | null>(null);
   const [apiMode, setApiMode] = useState<'sqlite-api' | 'local-demo'>('local-demo');
   const [aiLiveConfigured, setAiLiveConfigured] = useState(false);
@@ -116,7 +137,7 @@ export function App() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const loadFromApi = useCallback(async (base: string) => {
+  const loadFromApi = useCallback(async (base: string, city: CityId = selectedCity) => {
     const boot = await apiFetch<{
       donations: Donation[];
       users: UserProfile[];
@@ -124,7 +145,7 @@ export function App() {
       ratings: RatingItem[];
       complaints: ComplaintItem[];
       activity: ActivityEvent[];
-    }>(base, '/api/bootstrap');
+    }>(base, `/api/bootstrap?city=${encodeURIComponent(city)}`);
     setDonations(boot.donations);
     setUsers(boot.users);
     setNotifications(boot.notifications);
@@ -132,10 +153,12 @@ export function App() {
     setComplaints(boot.complaints);
     setActivity(boot.activity);
     setStorageError(null);
-  }, []);
+    return boot;
+  }, [selectedCity]);
 
   useEffect(() => {
     let active = true;
+    const initialCity = typeof window !== 'undefined' ? loadSelectedCity() : 'bengaluru';
     (async () => {
       const probed = await probeApi();
       if (!active) return;
@@ -152,13 +175,13 @@ export function App() {
               setAuthToken(null);
             }
           }
-          await loadFromApi(probed.base);
+          await loadFromApi(probed.base, initialCity);
           return;
         } catch {
           // fallback cleanly if bootstrap fails
         }
       }
-      const snap = loadLocalSnapshot();
+      const snap = loadLocalSnapshot(initialCity);
       setUsers(snap.users);
       setDonations(snap.donations);
       setActivity(snap.activity);
@@ -170,7 +193,8 @@ export function App() {
     return () => {
       active = false;
     };
-  }, [loadFromApi]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -187,6 +211,53 @@ export function App() {
     if (window.location.hash !== nextHash) window.location.hash = nextHash;
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
+
+  const handleCityChange = useCallback(async (nextCity: CityId) => {
+    setSelectedCity(nextCity);
+    saveSelectedCity(nextCity);
+    setClaimTarget(null);
+    const nextLabel = getCityConfig(nextCity).label;
+
+    if (apiBase !== null && apiMode === 'sqlite-api') {
+      try {
+        const boot = await loadFromApi(apiBase, nextCity);
+        if (currentUser && currentUser.role !== 'admin' && !boot.users.some((u) => u.id === currentUser.id)) {
+          setAuthToken(null);
+          setCurrentUser(null);
+        }
+      } catch {
+        const snap = loadLocalSnapshot(nextCity);
+        setUsers(snap.users);
+        setDonations(snap.donations);
+        setActivity(snap.activity);
+        setNotifications(snap.notifications);
+        setRatings(snap.ratings);
+        setComplaints(snap.complaints);
+        setStorageError(snap.storageError);
+      }
+    } else {
+      const snap = loadLocalSnapshot(nextCity);
+      setUsers(snap.users);
+      setDonations(snap.donations);
+      setActivity(snap.activity);
+      setNotifications(snap.notifications);
+      setRatings(snap.ratings);
+      setComplaints(snap.complaints);
+      setStorageError(snap.storageError);
+      if (currentUser && currentUser.role !== 'admin') {
+        const matchingRoleUser =
+          snap.users.find((u) => u.role === currentUser.role && u.verificationStatus === 'verified') ||
+          snap.users.find((u) => u.role === currentUser.role) ||
+          null;
+        setCurrentUser(matchingRoleUser);
+      }
+    }
+
+    if (currentPage.name === 'detail') {
+      navigate({ name: 'find' });
+    }
+    addToast(`Switched to ${nextLabel} sample data (not a live network).`, 'info');
+  }, [apiBase, apiMode, loadFromApi, currentUser, currentPage.name, navigate, addToast]);
 
   const persistLocal = useCallback(
     (patch: Partial<{ users: UserProfile[]; donations: Donation[]; activity: ActivityEvent[]; notifications: NotificationItem[]; ratings: RatingItem[]; complaints: ComplaintItem[] }>) => {
@@ -209,10 +280,10 @@ export function App() {
         notifications: nextNotifs,
         ratings: nextRatings,
         complaints: nextComplaints,
-      });
+      }, selectedCity);
       setStorageError(err);
     },
-    [users, donations, activity, notifications, ratings, complaints]
+    [users, donations, activity, notifications, ratings, complaints, selectedCity]
   );
 
   /* Auth handlers */
@@ -242,21 +313,21 @@ export function App() {
     if (apiBase !== null && apiMode === 'sqlite-api') {
       const res = await apiFetch<{ token: string; user: UserProfile }>(apiBase, '/api/auth/register', {
         method: 'POST',
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ ...payload, city: selectedCity, lat: getCityConfig(selectedCity).center.lat, lng: getCityConfig(selectedCity).center.lng }),
       });
       setAuthToken(res.token);
       setCurrentUser(res.user);
-      await loadFromApi(apiBase);
+      await loadFromApi(apiBase, selectedCity);
       addToast(`Account created for ${res.user.orgName} (Unverified until admin review).`, 'info');
       navigate(payload.role === 'ngo' ? { name: 'ngo-dashboard' } : { name: 'donor-dashboard' });
       return;
     }
     const id = `u-${Date.now()}`;
     const newUser: UserProfile = {
-      id, email: payload.email.toLowerCase(), role: payload.role, name: payload.name,
+      id, email: payload.email.toLowerCase(), role: payload.role, city: selectedCity, name: payload.name,
       orgName: payload.orgName, orgType: payload.role === 'ngo' ? 'NGO / Shelter' : 'Restaurant / Canteen',
       phone: payload.phone, area: payload.area, address: payload.area,
-      location: { lat: 12.9716, lng: 77.5946 }, verificationStatus: 'unverified',
+      location: getCityConfig(selectedCity).center, verificationStatus: 'unverified',
       verificationNote: 'New registration — awaiting admin verification',
       capacityKg: payload.capacityKg || 0, requiredQuantityKg: payload.role === 'ngo' ? 20 : 0,
       dietaryPrefs: ['vegetarian', 'vegan', 'bakery'], pickupAvailable: true, maxDistanceKm: 10,
@@ -271,7 +342,7 @@ export function App() {
     setCurrentUser(newUser);
     addToast(`Registered ${newUser.orgName} (Unverified until admin review).`, 'info');
     navigate(payload.role === 'ngo' ? { name: 'ngo-dashboard' } : { name: 'donor-dashboard' });
-  }, [apiBase, apiMode, loadFromApi, users, notifications, persistLocal, addToast, navigate]);
+  }, [apiBase, apiMode, loadFromApi, users, notifications, persistLocal, addToast, navigate, selectedCity]);
 
   const handleLogout = useCallback(async () => {
     if (apiBase !== null && apiMode === 'sqlite-api') {
@@ -280,28 +351,29 @@ export function App() {
     setAuthToken(null);
     setCurrentUser(null);
     if (apiBase !== null && apiMode === 'sqlite-api') {
-      await loadFromApi(apiBase);
+      await loadFromApi(apiBase, selectedCity);
     }
     addToast('Signed out.', 'info');
     navigate({ name: 'home' });
-  }, [apiBase, apiMode, loadFromApi, addToast, navigate]);
+  }, [apiBase, apiMode, loadFromApi, addToast, navigate, selectedCity]);
 
   /* Donation handlers */
   const handleAddDonation = useCallback(async (input: NewDonationInput): Promise<Donation> => {
+    const cityCfg = getCityConfig(selectedCity);
     if (apiBase !== null && apiMode === 'sqlite-api') {
       const res = await apiFetch<{ donation: Donation }>(apiBase, '/api/donations', {
         method: 'POST',
-        body: JSON.stringify(input),
+        body: JSON.stringify({ ...input, city: selectedCity }),
       });
-      await loadFromApi(apiBase);
+      await loadFromApi(apiBase, selectedCity);
       addToast(`Posted ${res.donation.code}: "${res.donation.title}".`, 'success');
       return res.donation;
     }
     const id = `fb-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
-    const code = `FB-${101 + donations.length}`;
+    const code = `${cityCfg.codePrefix}-${101 + donations.length}`;
     const nowIso = new Date().toISOString();
     const created: Donation = {
-      id, code, ...input,
+      id, code, ...input, city: selectedCity,
       donorId: currentUser?.id,
       donorVerification: currentUser?.verificationStatus || 'unverified',
       status: 'available', lifecycleStatus: 'listed',
@@ -312,11 +384,11 @@ export function App() {
     persistLocal({
       donations: [created, ...donations],
       activity: [{ id: `act-${Date.now()}`, type: 'posted', donationId: id, title: created.title, actor: created.donorName, servings: created.servings, timestamp: nowIso }, ...activity],
-      notifications: [{ id: `n-${Date.now()}`, audience: 'ngo', category: urgent ? 'urgent' : 'posts', level: urgent ? 'warning' : 'success', title: urgent ? `URGENT: ${code} posted` : `New surplus: ${code}`, message: `${created.donorName} listed ${created.servings} meals (${created.weightKg} kg) at ${created.pickupArea}.`, donationId: id, timestamp: nowIso, read: false }, ...notifications],
+      notifications: [{ id: `n-${Date.now()}`, audience: 'ngo', category: urgent ? 'urgent' : 'posts', level: urgent ? 'warning' : 'success', title: urgent ? `PICKUP SOON: ${code} posted` : `New listing: ${code}`, message: `${created.donorName} listed ${created.servings} meals (${created.weightKg} kg) in ${cityCfg.label} — ${created.pickupArea}.`, donationId: id, timestamp: nowIso, read: false }, ...notifications],
     });
-    addToast(`Posted ${code}: "${created.title}".`, 'success');
+    addToast(`Posted ${code} in ${cityCfg.label}: "${created.title}".`, 'success');
     return created;
-  }, [apiBase, apiMode, loadFromApi, donations, activity, notifications, currentUser, persistLocal, addToast]);
+  }, [apiBase, apiMode, loadFromApi, donations, activity, notifications, currentUser, persistLocal, addToast, selectedCity]);
 
   const handleConfirmClaim = useCallback(async (donationId: string, claimInfo: ClaimInfo) => {
     if (apiBase !== null && apiMode === 'sqlite-api') {
@@ -551,16 +623,21 @@ export function App() {
   }, [apiBase, apiMode, loadFromApi, persistLocal, addToast]);
 
   const handleResetDemo = useCallback(async () => {
+    const cityLabel = getCityConfig(selectedCity).label;
     if (apiBase !== null && apiMode === 'sqlite-api') {
-      await apiFetch(apiBase, '/api/demo/reset', { method: 'POST' });
+      await apiFetch(apiBase, '/api/demo/reset', {
+        method: 'POST',
+        body: JSON.stringify({ city: selectedCity }),
+      });
       setAuthToken(null);
       setCurrentUser(null);
-      await loadFromApi(apiBase);
+      await loadFromApi(apiBase, selectedCity);
       setResetOpen(false);
-      addToast('Local server demo data restored to original 8 sample listings.', 'info');
+      addToast(`Local server demo data reset for ${cityLabel}.`, 'info');
+      if (currentPage.name === 'detail') navigate({ name: 'find' });
       return;
     }
-    const fresh = resetLocalSnapshot();
+    const fresh = resetLocalSnapshot(selectedCity);
     setUsers(fresh.users);
     setDonations(fresh.donations);
     setActivity(fresh.activity);
@@ -570,9 +647,11 @@ export function App() {
     setStorageError(fresh.storageError);
     setCurrentUser(null);
     setResetOpen(false);
-    addToast('Demo listings, pickup codes, and simulated alerts restored.', 'info');
+    addToast(`${cityLabel} demo listings, pickup codes, and simulated alerts restored.`, 'info');
     if (currentPage.name === 'detail') navigate({ name: 'find' });
-  }, [apiBase, apiMode, loadFromApi, addToast, currentPage.name, navigate]);
+  }, [apiBase, apiMode, loadFromApi, addToast, currentPage.name, navigate, selectedCity]);
+
+  const cityConfig = getCityConfig(selectedCity);
 
   const availableCount = useMemo(
     () => donations.filter((d) => getEffectiveStatus(d) === 'available').length,
@@ -596,9 +675,11 @@ export function App() {
       <Navbar
         currentPage={currentPage}
         currentUser={currentUser}
+        selectedCity={selectedCity}
         availableCount={availableCount}
         unreadNotifications={unreadNotifications}
         apiMode={apiMode}
+        onCityChange={handleCityChange}
         onNavigate={navigate}
         onOpenNotifications={() => setNotifOpen(true)}
         onOpenReset={() => setResetOpen(true)}
@@ -607,24 +688,31 @@ export function App() {
       <main id="main-content" className="main-content">
         {currentPage.name === 'home' && (
           <HomePage
+            selectedCity={selectedCity}
             donations={donations}
             users={users}
             notifications={notifications}
+            onCityChange={handleCityChange}
             onNavigate={navigate}
             onClaim={setClaimTarget}
             onOpenNotifications={() => setNotifOpen(true)}
+            onOpenReset={() => setResetOpen(true)}
           />
         )}
         {currentPage.name === 'find' && (
           <FindFoodPage
+            selectedCity={selectedCity}
             donations={donations}
             storageError={storageError}
+            onCityChange={handleCityChange}
             onNavigate={navigate}
             onClaim={setClaimTarget}
+            onOpenReset={() => setResetOpen(true)}
           />
         )}
         {currentPage.name === 'donate' && (
           <DonateFoodPage
+            selectedCity={selectedCity}
             currentUser={currentUser}
             users={users}
             apiBase={apiBase}
@@ -635,14 +723,18 @@ export function App() {
         )}
         {currentPage.name === 'routes' && (
           <RouteOptimizerPage
+            key={selectedCity}
+            selectedCity={selectedCity}
             donations={donations}
             users={users}
             currentUser={currentUser}
             onNavigate={navigate}
+            onOpenReset={() => setResetOpen(true)}
           />
         )}
         {currentPage.name === 'donor-dashboard' && (
           <DonorDashboardPage
+            selectedCity={selectedCity}
             currentUser={currentUser}
             donations={donations}
             users={users}
@@ -652,16 +744,21 @@ export function App() {
         )}
         {currentPage.name === 'ngo-dashboard' && (
           <NgoDashboardPage
+            key={selectedCity}
+            selectedCity={selectedCity}
             currentUser={currentUser}
             donations={donations}
             users={users}
+            onCityChange={handleCityChange}
             onNavigate={navigate}
             onClaim={setClaimTarget}
+            onOpenReset={() => setResetOpen(true)}
             onUpdateNgoProfile={handleUpdateNgoProfile}
           />
         )}
         {currentPage.name === 'admin-dashboard' && (
           <AdminDashboardPage
+            selectedCity={selectedCity}
             currentUser={currentUser}
             users={users}
             donations={donations}
@@ -673,6 +770,8 @@ export function App() {
         )}
         {currentPage.name === 'auth' && (
           <AuthPage
+            key={selectedCity}
+            selectedCity={selectedCity}
             currentUser={currentUser}
             users={users}
             apiMode={apiMode}
@@ -698,6 +797,7 @@ export function App() {
         )}
         {currentPage.name === 'impact' && (
           <ImpactDashboardPage
+            selectedCity={selectedCity}
             donations={donations}
             users={users}
             activity={activity}
@@ -710,10 +810,15 @@ export function App() {
         )}
       </main>
 
-      <Footer onNavigate={navigate} onOpenReset={() => setResetOpen(true)} />
+      <Footer
+        cityLabel={cityConfig.label}
+        onNavigate={navigate}
+        onOpenReset={() => setResetOpen(true)}
+      />
 
       <NotificationDrawer
         open={notifOpen}
+        cityLabel={cityConfig.label}
         notifications={notifications}
         onClose={() => setNotifOpen(false)}
         onMarkAllRead={handleMarkAllRead}
@@ -727,7 +832,12 @@ export function App() {
         onConfirmClaim={handleConfirmClaim}
       />
 
-      <ResetModal open={resetOpen} onClose={() => setResetOpen(false)} onConfirm={handleResetDemo} />
+      <ResetModal
+        open={resetOpen}
+        cityLabel={cityConfig.label}
+        onClose={() => setResetOpen(false)}
+        onConfirm={handleResetDemo}
+      />
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </div>
   );

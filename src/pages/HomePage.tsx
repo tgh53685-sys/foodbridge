@@ -1,5 +1,6 @@
 import React from 'react';
-import type { AppPage, Donation, NotificationItem, UserProfile } from '../types';
+import type { AppPage, CityId, Donation, NotificationItem, UserProfile } from '../types';
+import { CITY_LIST, getCityConfig } from '../data/cities';
 import {
   computeImpactStats,
   formatClockTime,
@@ -16,6 +17,8 @@ import {
   IconBox,
   IconCheckCircle,
   IconKey,
+  IconMapPin,
+  IconRefresh,
   IconRoute,
   IconSearch,
   IconShield,
@@ -23,22 +26,29 @@ import {
 } from '../components/Icons';
 
 interface HomePageProps {
+  selectedCity: CityId;
   donations: Donation[];
   users: UserProfile[];
   notifications: NotificationItem[];
+  onCityChange: (city: CityId) => void;
   onNavigate: (page: AppPage) => void;
   onClaim: (donation: Donation) => void;
   onOpenNotifications: () => void;
+  onOpenReset: () => void;
 }
 
 export const HomePage: React.FC<HomePageProps> = ({
+  selectedCity,
   donations,
   users,
   notifications,
+  onCityChange,
   onNavigate,
   onClaim,
   onOpenNotifications,
+  onOpenReset,
 }) => {
+  const cityConfig = getCityConfig(selectedCity);
   const stats = computeImpactStats(donations, users);
   const mealsRescued = useCountUp(stats.servingsRescued);
   const donationsShared = useCountUp(stats.totalClaimed);
@@ -60,6 +70,12 @@ export const HomePage: React.FC<HomePageProps> = ({
       <section className="hero">
         <div className="container hero-grid">
           <div className="hero-copy">
+            <div className="hero-city-tag" role="status">
+              <IconMapPin size={14} />
+              <span>
+                Based in Bengaluru · Showing <strong>{cityConfig.label}</strong> sample data
+              </span>
+            </div>
             <h1 className="hero-title">Good food deserves another destination.</h1>
             <p className="hero-desc">
               FoodBridge helps colleges, canteens, and events share extra food
@@ -183,16 +199,16 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div className="container">
           <div className="impact-strip">
             <div className="impact-strip-top">
-              <span className="impact-strip-label">Demo impact snapshot</span>
+              <span className="impact-strip-label">Demo impact snapshot · {cityConfig.label}</span>
               <span className="impact-demo-tag">
-                Demo estimates from sample data — updates when you claim
+                Demo estimates from {cityConfig.label} sample data — updates when you claim
               </span>
             </div>
             <div className="impact-metrics-grid impact-metrics-grid--4">
               <div className="impact-metric">
                 <div className="impact-metric-value">{mealsRescued}</div>
                 <div className="impact-metric-label">Meals claimed (demo)</div>
-                <div className="impact-metric-note">Est. servings from sample listings</div>
+                <div className="impact-metric-note">Est. servings from {cityConfig.label} listings</div>
               </div>
               <div className="impact-metric">
                 <div className="impact-metric-value">{donationsShared}</div>
@@ -215,7 +231,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           <div className="ops-log-panel" aria-label="Simulated alert log preview">
             <div className="ops-log-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <span className="ops-live-tag"><span className="ops-live-dot" />Simulated alert log</span>
+                <span className="ops-live-tag"><span className="ops-live-dot" />Simulated alert log · {cityConfig.label}</span>
                 <span className="ops-log-sub">Demo messages only — no real SMS or email is sent</span>
               </div>
               <button type="button" className="btn btn--ghost btn--sm" onClick={onOpenNotifications}>
@@ -257,11 +273,12 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div className="container">
           <div className="section-header">
             <div>
-              <span className="section-kicker">Sample listings (demo data)</span>
-              <h2 className="section-title">Available right now to try</h2>
+              <span className="section-kicker">Sample listings · {cityConfig.label} (demo data)</span>
+              <h2 className="section-title">Available right now in {cityConfig.label}</h2>
               <p className="section-subtitle">
-                Pick any sample donation below to see why NGOs match, keep
-                contacts private until claimed, and test the demo handoff.
+                Pick any sample donation below to see why {cityConfig.label} NGOs
+                match, keep contacts private until claimed, and test the demo
+                handoff.
               </p>
             </div>
             <button type="button" className="btn btn--secondary" onClick={() => onNavigate({ name: 'find' })}>
@@ -281,11 +298,21 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
           ) : (
             <div className="state-panel">
-              <h3>All sample donations are claimed</h3>
-              <p>Post a new donation or click Reset demo in the header to start fresh.</p>
-              <button type="button" className="btn btn--primary" onClick={() => onNavigate({ name: 'donate' })}>
-                Post a donation
-              </button>
+              <h3>No open sample donations in {cityConfig.label}</h3>
+              <p>All {cityConfig.label} sample donations have been claimed or passed their deadline. Post a new donation, reset {cityConfig.label} demo data, or try another city.</p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
+                <button type="button" className="btn btn--primary" onClick={() => onNavigate({ name: 'donate' })}>
+                  Post a donation in {cityConfig.label}
+                </button>
+                <button type="button" className="btn btn--secondary" onClick={onOpenReset}>
+                  <IconRefresh size={14} /> Reset {cityConfig.label} demo
+                </button>
+                {CITY_LIST.filter((c) => c.id !== selectedCity).map((c) => (
+                  <button key={c.id} type="button" className="btn btn--ghost" onClick={() => onCityChange(c.id)}>
+                    Switch to {c.label}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </div>

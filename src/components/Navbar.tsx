@@ -1,14 +1,24 @@
 import React, { useEffect, useState } from 'react';
-import type { AppPage, UserProfile } from '../types';
+import type { AppPage, CityId, UserProfile } from '../types';
+import { CITY_LIST, getCityConfig } from '../data/cities';
 import { LogoMark } from './Logo';
-import { IconBell, IconClose, IconMenu, IconRefresh, IconUser } from './Icons';
+import {
+  IconBell,
+  IconClose,
+  IconMapPin,
+  IconMenu,
+  IconRefresh,
+  IconUser,
+} from './Icons';
 
 interface NavbarProps {
   currentPage: AppPage;
   currentUser: UserProfile | null;
+  selectedCity: CityId;
   availableCount: number;
   unreadNotifications: number;
   apiMode: 'sqlite-api' | 'local-demo';
+  onCityChange: (city: CityId) => void;
   onNavigate: (page: AppPage) => void;
   onOpenNotifications: () => void;
   onOpenReset: () => void;
@@ -17,15 +27,18 @@ interface NavbarProps {
 export const Navbar: React.FC<NavbarProps> = ({
   currentPage,
   currentUser,
+  selectedCity,
   availableCount,
   unreadNotifications,
   apiMode,
+  onCityChange,
   onNavigate,
   onOpenNotifications,
   onOpenReset,
 }) => {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const cityConfig = getCityConfig(selectedCity);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 18);
@@ -37,6 +50,12 @@ export const Navbar: React.FC<NavbarProps> = ({
   const handleNav = (page: AppPage) => {
     setMenuOpen(false);
     onNavigate(page);
+  };
+
+  const handleCitySelect = (nextCity: CityId) => {
+    if (nextCity === selectedCity) return;
+    setMenuOpen(false);
+    onCityChange(nextCity);
   };
 
   const activeName = currentPage.name === 'detail' ? 'find' : currentPage.name;
@@ -63,25 +82,51 @@ export const Navbar: React.FC<NavbarProps> = ({
           {apiMode === 'sqlite-api' ? 'Local server demo' : 'Browser demo'}
         </span>
         <span>
-          <strong>Sample data:</strong> listings, impact numbers, SMS alerts,
-          pickup codes (OTP), and routes are simulated.
+          <strong>Sample data ({cityConfig.label}):</strong> listings, NGOs,
+          impact numbers, SMS alerts, pickup codes (OTP), and routes are
+          simulated — not a live network.
         </span>
       </div>
 
       <header className={`navbar ${scrolled ? 'navbar--scrolled' : ''}`}>
         <div className="container navbar-inner">
-          <button
-            type="button"
-            className="brand-btn"
-            onClick={() => handleNav({ name: 'home' })}
-            aria-label="FoodBridge Home"
-          >
-            <LogoMark size={36} />
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', lineHeight: 1.05 }}>
-              <span className="brand-wordmark">FoodBridge</span>
-              <span className="brand-sub">Hackathon demo</span>
+          <div className="navbar-left">
+            <button
+              type="button"
+              className="brand-btn"
+              onClick={() => handleNav({ name: 'home' })}
+              aria-label="FoodBridge Home"
+            >
+              <LogoMark size={34} />
+              <div className="brand-text-wrap">
+                <span className="brand-wordmark">FoodBridge</span>
+                <span className="brand-sub">Based in Bengaluru · Demo</span>
+              </div>
+            </button>
+
+            <div
+              className="city-selector-pill"
+              title="Choose a demo city — updates sample listings, areas, and NGO examples (not a live network)"
+            >
+              <IconMapPin size={14} className="city-selector-icon" />
+              <label htmlFor="header-city-select" className="sr-only">
+                Choose demo city (sample data only)
+              </label>
+              <select
+                id="header-city-select"
+                className="city-selector-native"
+                value={selectedCity}
+                onChange={(e) => handleCitySelect(e.target.value as CityId)}
+                aria-label="Choose demo city (sample data only)"
+              >
+                {CITY_LIST.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
             </div>
-          </button>
+          </div>
 
           <nav className="nav-links" aria-label="Main navigation">
             {navItems.map((item) => (
@@ -130,7 +175,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               id="nav-reset-demo"
               className="btn btn--ghost btn--sm btn--hide-mobile"
               onClick={onOpenReset}
-              title="Restore original sample listings and counters"
+              title={`Restore original ${cityConfig.label} sample listings and counters`}
             >
               <IconRefresh size={14} />
               Reset demo
@@ -150,6 +195,22 @@ export const Navbar: React.FC<NavbarProps> = ({
       </header>
 
       <div id="mobile-nav-menu" className={`mobile-menu ${menuOpen ? 'is-open' : ''}`} aria-hidden={!menuOpen}>
+        <div className="mobile-city-note">
+          <strong>Demo city: {cityConfig.label}</strong>
+          <span>Switching cities changes sample listings and NGO examples — not a live network.</span>
+          <div className="chip-bar" role="group" aria-label="Switch demo city">
+            {CITY_LIST.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className={`filter-chip ${selectedCity === c.id ? 'is-active' : ''}`}
+                onClick={() => handleCitySelect(c.id)}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+        </div>
         {navItems.map((item) => (
           <button
             key={item.id}
@@ -167,7 +228,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {currentUser ? `Account: ${currentUser.orgName}` : 'Sign in / Switch demo role'}
         </button>
         <button type="button" className="btn btn--secondary btn--sm" onClick={() => { setMenuOpen(false); onOpenReset(); }}>
-          <IconRefresh size={14} /> Reset demo data
+          <IconRefresh size={14} /> Reset {cityConfig.label} demo data
         </button>
       </div>
     </>

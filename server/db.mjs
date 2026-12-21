@@ -2,9 +2,21 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { getExtraCitySeeds } from './citySeeds.mjs';
 
 const HOUR = 60 * 60 * 1000;
 const MIN = 60 * 1000;
+export const SUPPORTED_CITIES = ['bengaluru', 'delhi', 'mumbai'];
+export function normalizeCity(raw) {
+  return SUPPORTED_CITIES.includes(raw) ? raw : 'bengaluru';
+}
+
+function ensureCityColumn(db, tableName) {
+  const cols = db.prepare(`PRAGMA table_info(${tableName})`).all();
+  if (!cols.some((c) => c.name === 'city')) {
+    db.exec(`ALTER TABLE ${tableName} ADD COLUMN city TEXT NOT NULL DEFAULT 'bengaluru';`);
+  }
+}
 
 export function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -153,42 +165,125 @@ export function openDatabase(dbPath = process.env.DB_PATH || './server/foodbridg
     );
   `);
 
+  // Safe schema migration for existing SQLite databases created before multi-city support
+  ['users', 'donations', 'notifications', 'ratings', 'complaints', 'activity'].forEach((t) =>
+    ensureCityColumn(db, t)
+  );
+
   const count = db.prepare('SELECT COUNT(*) as c FROM users').get().c;
   if (count === 0) {
     seedDatabase(db);
+  } else {
+    // Ensure admin is shared across cities and Delhi/Mumbai seeds exist if upgrading an older DB
+    db.prepare(`UPDATE users SET city = 'all' WHERE id = 'u-admin-1'`).run();
+    for (const c of ['delhi', 'mumbai']) {
+      const exists = db.prepare('SELECT COUNT(*) as cnt FROM donations WHERE city = ?').get(c).cnt;
+      if (exists === 0) {
+        seedExtraCity(db, c);
+      }
+    }
   }
   return db;
 }
 
-export function seedDatabase(db, reset = false) {
-  if (reset) {
-    db.exec('DELETE FROM sessions; DELETE FROM donations; DELETE FROM notifications; DELETE FROM ratings; DELETE FROM complaints; DELETE FROM activity; DELETE FROM users;');
-  }
-
-  const now = Date.now();
-  const iso = (offset) => new Date(now + offset).toISOString();
+function seedExtraCity(db, city, now = Date.now()) {
+  const extra = getExtraCitySeeds(city, now);
+  if (!extra) return;
 
   const insertUser = db.prepare(`
-    INSERT INTO users (
+    INSERT OR REPLACE INTO users (
       id, email, password_hash, role, name, org_name, org_type, phone, area, address,
       lat, lng, verification_status, verification_note, capacity_kg, required_quantity_kg,
       dietary_prefs_json, pickup_available, max_distance_km, rating_avg, rating_count,
-      suspended, created_at, is_demo
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      suspended, created_at, is_demo, city
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  for (const row of extra.users) {
+    const copy = [...row];
+    copy[2] = hashPassword(copy[2]);
+    insertUser.run(...copy);
+  }
+
+  const insertDonation = db.prepare(`
+    INSERT OR REPLACE INTO donations (
+      id, code, donor_id, donor_name, donor_type, donor_contact, donor_verification,
+      title, description, servings, weight_kg, quantity_label, category, veg_type,
+      allergens_json, storage_req, prepared_at, pickup_window_start, deadline,
+      pickup_area, pickup_address, lat, lng, safety_confirmed, status,
+      lifecycle_status, lifecycle_history_json, claim_json, ai_analysis_json,
+      image, photo_data_url, created_at, is_demo, city
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  for (const d of extra.donations) insertDonation.run(...d);
+
+  const insertNotif = db.prepare(`
+    INSERT OR REPLACE INTO notifications (id, audience, category, level, title, message, donation_id, read_flag, created_at, city)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  for (const n of extra.notifications) insertNotif.run(...n);
+
+  const insertRating = db.prepare(`
+    INSERT OR REPLACE INTO ratings (id, donation_id, donation_code, from_name, from_role, to_org_id, to_org_name, score, comment, created_at, city)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  for (const r of extra.ratings) insertRating.run(...r);
+
+  const insertComplaint = db.prepare(`
+    INSERT OR REPLACE INTO complaints (id, donation_id, donation_code, reporter_name, reporter_role, target_org_name, reason, details, status, admin_note, created_at, city)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  for (const cmp of extra.complaints) insertComplaint.run(...cmp);
+
+  const insertActivity = db.prepare(`
+    INSERT OR REPLACE INTO activity (id, type, donation_id, title, actor, servings, timestamp, city)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  for (const a of extra.activity) insertActivity.run(...a);
+}
+
+export function seedDatabase(db, reset = false, targetCity = null) {
+  const now = Date.now();
+  const iso = (offset) => new Date(now + offset).toISOString();
+
+  if (reset && targetCity && SUPPORTED_CITIES.includes(targetCity)) {
+    db.prepare('DELETE FROM donations WHERE city = ?').run(targetCity);
+    db.prepare('DELETE FROM notifications WHERE city = ?').run(targetCity);
+    db.prepare('DELETE FROM ratings WHERE city = ?').run(targetCity);
+    db.prepare('DELETE FROM complaints WHERE city = ?').run(targetCity);
+    db.prepare('DELETE FROM activity WHERE city = ?').run(targetCity);
+    db.prepare(`DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE city = ?)`).run(targetCity);
+    db.prepare(`DELETE FROM users WHERE city = ? AND id != 'u-admin-1'`).run(targetCity);
+
+    if (targetCity !== 'bengaluru') {
+      seedExtraCity(db, targetCity, now);
+      return;
+    }
+  } else if (reset) {
+    db.exec('DELETE FROM sessions; DELETE FROM donations; DELETE FROM notifications; DELETE FROM ratings; DELETE FROM complaints; DELETE FROM activity; DELETE FROM users;');
+  }
+
+  const insertUser = db.prepare(`
+    INSERT OR REPLACE INTO users (
+      id, email, password_hash, role, name, org_name, org_type, phone, area, address,
+      lat, lng, verification_status, verification_note, capacity_kg, required_quantity_kg,
+      dietary_prefs_json, pickup_available, max_distance_km, rating_avg, rating_count,
+      suspended, created_at, is_demo, city
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   const users = [
-    ['u-donor-1', 'donor@foodbridge.demo', 'Donor@123', 'donor', 'Aarav Mehta', 'TechFest Hospitality & Canteen', 'College event', '+91 98200 11204 (demo)', 'North Campus — Student Union', 'Student Union Hall, East Service Gate, Bay 2', 12.9912, 77.5946, 'verified', 'Campus FSSAI & student council reference checked (demo)', 0, 0, '[]', 1, 10, 4.8, 12, 0, iso(-30 * 24 * HOUR), 1],
-    ['u-donor-2', 'bakery@foodbridge.demo', 'Donor@123', 'donor', 'Neha Kulkarni', 'Green Oven Bakery', 'Local bakery', '+91 98102 33210 (demo)', 'Indiranagar — 12th Main', '14 Market Street, Rear pickup door', 12.9719, 77.6412, 'verified', 'Registered local bakery (demo)', 0, 0, '[]', 1, 10, 4.9, 9, 0, iso(-22 * 24 * HOUR), 1],
-    ['u-donor-3', 'bistro@foodbridge.demo', 'Donor@123', 'donor', 'Priya Nair', 'Oakwood Bistro', 'Restaurant', '+91 99001 54820 (demo)', 'MG Road — Central', '42 MG Road, Reception Pickup Counter', 12.9756, 77.6066, 'pending', 'Awaiting FSSAI license check (demo)', 0, 0, '[]', 1, 10, 4.5, 4, 0, iso(-10 * 24 * HOUR), 1],
-    ['u-ngo-1', 'ngo@foodbridge.demo', 'Ngo@1234', 'ngo', 'Maya Deshmukh', 'Community Plate NGO', 'Registered NGO', '+91 98111 40922 (demo)', 'Koramangala — 4th Block', '18, 4th Block Community Center, Koramangala', 12.9352, 77.6245, 'verified', 'NGO Darpan ID verified (demo)', 85, 45, JSON.stringify(['vegetarian', 'vegan', 'bakery', 'meat']), 1, 12, 4.9, 18, 0, iso(-40 * 24 * HOUR), 1],
-    ['u-ngo-2', 'harbor@foodbridge.demo', 'Ngo@1234', 'ngo', 'Vikram Rao', 'Harbor Hope Shelter', 'Night shelter', '+91 98451 90821 (demo)', 'Jayanagar — East End', '29 East End Road, Shelter Courtyard', 12.9279, 77.5937, 'verified', 'Municipal shelter partnership verified (demo)', 55, 30, JSON.stringify(['vegetarian', 'vegan', 'bakery']), 1, 9, 4.7, 11, 0, iso(-35 * 24 * HOUR), 1],
-    ['u-ngo-3', 'asha@foodbridge.demo', 'Ngo@1234', 'ngo', 'Kavya Reddy', 'Asha Meals Trust', 'Student volunteer NGO', '+91 97390 22014 (demo)', 'Malleshwaram — 8th Cross', '7th Cross Youth Hall, Malleshwaram', 13.0031, 77.5643, 'pending', 'Trust certificate submitted, pending admin approval', 40, 22, JSON.stringify(['vegetarian', 'vegan', 'bakery']), 1, 10, 4.6, 3, 0, iso(-5 * 24 * HOUR), 1],
-    ['u-ngo-4', 'citycare@foodbridge.demo', 'Ngo@1234', 'ngo', 'Farhan Siddiqui', 'CityCare Soup Circle', 'Community kitchen', '+91 96112 71005 (demo)', 'HSR Layout — Sector 2', 'Sector 2 Park Annex, HSR Layout', 12.9121, 77.6446, 'unverified', 'New signup — documents not uploaded yet', 28, 18, JSON.stringify(['vegetarian', 'meat', 'bakery']), 0, 7, 0, 0, 0, iso(-2 * 24 * HOUR), 1],
-    ['u-admin-1', 'admin@foodbridge.demo', 'Admin@123', 'admin', 'Riya Menon', 'FoodBridge Ops Desk', 'Platform Admin', '+91 90000 00001 (demo)', 'Central Command', 'FoodBridge Verification Hub', 12.9716, 77.5946, 'verified', 'Internal ops administrator', 0, 0, '[]', 1, 20, 5.0, 1, 0, iso(-60 * 24 * HOUR), 1],
+    ['u-donor-1', 'donor@foodbridge.demo', 'Donor@123', 'donor', 'Aarav Mehta', 'TechFest Hospitality & Canteen', 'College event', '+91 98200 11204 (demo)', 'North Campus — Student Union', 'Student Union Hall, East Service Gate, Bay 2, Bengaluru', 12.9912, 77.5946, 'verified', 'Campus FSSAI & student council reference checked (demo)', 0, 0, '[]', 1, 10, 4.8, 12, 0, iso(-30 * 24 * HOUR), 1, 'bengaluru'],
+    ['u-donor-2', 'bakery@foodbridge.demo', 'Donor@123', 'donor', 'Neha Kulkarni', 'Green Oven Bakery', 'Local bakery', '+91 98102 33210 (demo)', 'Indiranagar — 12th Main', '14 Market Street, Indiranagar, Bengaluru', 12.9719, 77.6412, 'verified', 'Sample local bakery', 0, 0, '[]', 1, 10, 4.9, 9, 0, iso(-22 * 24 * HOUR), 1, 'bengaluru'],
+    ['u-donor-3', 'bistro@foodbridge.demo', 'Donor@123', 'donor', 'Priya Nair', 'Oakwood Bistro', 'Restaurant', '+91 99001 54820 (demo)', 'MG Road — Central', '42 MG Road, Reception Pickup Counter, Bengaluru', 12.9756, 77.6066, 'pending', 'Awaiting review (demo)', 0, 0, '[]', 1, 10, 4.5, 4, 0, iso(-10 * 24 * HOUR), 1, 'bengaluru'],
+    ['u-ngo-1', 'ngo@foodbridge.demo', 'Ngo@1234', 'ngo', 'Maya Deshmukh', 'Community Plate NGO', 'Sample NGO', '+91 98111 40922 (demo)', 'Koramangala — 4th Block', '18, 4th Block Community Center, Koramangala, Bengaluru', 12.9352, 77.6245, 'verified', 'Sample verified NGO profile', 85, 45, JSON.stringify(['vegetarian', 'vegan', 'bakery', 'meat']), 1, 12, 4.9, 18, 0, iso(-40 * 24 * HOUR), 1, 'bengaluru'],
+    ['u-ngo-2', 'harbor@foodbridge.demo', 'Ngo@1234', 'ngo', 'Vikram Rao', 'Harbor Hope Shelter', 'Sample shelter', '+91 98451 90821 (demo)', 'Jayanagar — East End', '29 East End Road, Shelter Courtyard, Jayanagar, Bengaluru', 12.9279, 77.5937, 'verified', 'Sample verified shelter profile', 55, 30, JSON.stringify(['vegetarian', 'vegan', 'bakery']), 1, 9, 4.7, 11, 0, iso(-35 * 24 * HOUR), 1, 'bengaluru'],
+    ['u-ngo-3', 'asha@foodbridge.demo', 'Ngo@1234', 'ngo', 'Kavya Reddy', 'Asha Meals Trust', 'Sample volunteer NGO', '+91 97390 22014 (demo)', 'Malleshwaram — 8th Cross', '7th Cross Youth Hall, Malleshwaram, Bengaluru', 13.0031, 77.5643, 'pending', 'Pending admin approval (demo)', 40, 22, JSON.stringify(['vegetarian', 'vegan', 'bakery']), 1, 10, 4.6, 3, 0, iso(-5 * 24 * HOUR), 1, 'bengaluru'],
+    ['u-ngo-4', 'citycare@foodbridge.demo', 'Ngo@1234', 'ngo', 'Farhan Siddiqui', 'CityCare Soup Circle', 'Sample community kitchen', '+91 96112 71005 (demo)', 'HSR Layout — Sector 2', 'Sector 2 Park Annex, HSR Layout, Bengaluru', 12.9121, 77.6446, 'unverified', 'Documents not uploaded yet (demo)', 28, 18, JSON.stringify(['vegetarian', 'meat', 'bakery']), 0, 7, 0, 0, 0, iso(-2 * 24 * HOUR), 1, 'bengaluru'],
+    ['u-admin-1', 'admin@foodbridge.demo', 'Admin@123', 'admin', 'Riya Menon', 'FoodBridge Ops Desk', 'Demo Admin', '+91 90000 00001 (demo)', 'Central Desk (All Demo Cities)', 'FoodBridge Demo Review Desk', 12.9716, 77.5946, 'verified', 'Demo administrator', 0, 0, '[]', 1, 20, 5.0, 1, 0, iso(-60 * 24 * HOUR), 1, 'all'],
   ];
 
   for (const u of users) {
+    if (targetCity === 'bengaluru' && u[0] === 'u-admin-1') continue;
     u[2] = hashPassword(u[2]);
     insertUser.run(...u);
   }
@@ -367,30 +462,30 @@ export function seedDatabase(db, reset = false) {
   for (const d of donations) insertDonation.run(...d);
 
   const insertNotif = db.prepare(`
-    INSERT INTO notifications (id, audience, category, level, title, message, donation_id, read_flag, created_at)
+    INSERT OR REPLACE INTO notifications (id, audience, category, level, title, message, donation_id, read_flag, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   [
-    ['n-104', 'ngo', 'urgent', 'danger', 'URGENT: Pickup closes in < 90m', 'FB-104 (Grilled Chicken Wrap Platters, 10.6 kg) needs fast pickup from MG Road.', 'fb-demo-104', 0, iso(-15 * MIN)],
-    ['n-103', 'ngo', 'urgent', 'warning', 'Urgent vegan bowls nearby', 'FB-103 (45 bowls) closes in under 2 hours at Faculty Commons.', 'fb-demo-103', 0, iso(-22 * MIN)],
+    ['n-104', 'ngo', 'urgent', 'danger', 'PICKUP SOON: Closes in < 90m (FB-104)', 'Sample alert: Grilled Chicken Wrap Platters on MG Road prioritized for NGOs accepting non-veg items.', 'fb-demo-104', 0, iso(-15 * MIN)],
+    ['n-103', 'ngo', 'urgent', 'warning', 'Vegan bowls closing soon (FB-103)', 'Sample alert: 45 bowls at Faculty Commons close in under 2 hours.', 'fb-demo-103', 0, iso(-22 * MIN)],
     ['n-106', 'all', 'claims', 'warning', 'Demo handoff code ready (FB-106)', 'Sample alert (no real SMS sent): FB-106 claimed by Community Plate NGO. Demo pickup code: 482 910.', 'fb-demo-106', 0, iso(-24 * MIN)],
-    ['n-107', 'all', 'lifecycle', 'success', 'Donation completed', 'FB-107 (50 meals, 21 kg) verified & delivered to Harbor Hope Shelter.', 'fb-demo-107', 1, iso(-64 * MIN)],
-    ['n-trust', 'admin', 'trust', 'warning', 'Verification review pending', 'Asha Meals Trust & Oakwood Bistro await admin verification.', null, 0, iso(-48 * MIN)],
-    ['n-sys', 'all', 'system', 'info', 'SQLite backend connected', 'Real Node.js + SQLite database active. Live AI proxy ready when GEMINI_API_KEY is configured.', null, 1, iso(-5 * MIN)],
+    ['n-107', 'all', 'lifecycle', 'success', 'Sample handoff completed (FB-107)', '50 meals marked delivered to Harbor Hope Shelter in Jayanagar (demo).', 'fb-demo-107', 1, iso(-64 * MIN)],
+    ['n-trust', 'admin', 'trust', 'warning', 'Sample verification review pending', 'Asha Meals Trust & Oakwood Bistro await admin verification.', null, 0, iso(-48 * MIN)],
+    ['n-sys', 'all', 'system', 'info', 'Bengaluru demo ready', 'Switch between Bengaluru, Delhi, and Mumbai in the header to explore sample data for each city.', null, 1, iso(-5 * MIN)],
   ].forEach((n) => insertNotif.run(...n));
 
   const insertRating = db.prepare(`
-    INSERT INTO ratings (id, donation_id, donation_code, from_name, from_role, to_org_id, to_org_name, score, comment, created_at)
+    INSERT OR REPLACE INTO ratings (id, donation_id, donation_code, from_name, from_role, to_org_id, to_org_name, score, comment, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   insertRating.run(
     'r-107', 'fb-demo-107', 'FB-107', 'Harbor Hope Shelter', 'ngo',
     'u-donor-1', 'Campus Seminar Committee', 5,
-    'Cleanly sealed meal boxes, labeled prep time, and fast gate handoff.', iso(-58 * MIN)
+    'Sample review: cleanly sealed meal boxes, labeled prep time, and fast gate handoff.', iso(-58 * MIN)
   );
 
   const insertComplaint = db.prepare(`
-    INSERT INTO complaints (id, donation_id, donation_code, reporter_name, reporter_role, target_org_name, reason, details, status, admin_note, created_at)
+    INSERT OR REPLACE INTO complaints (id, donation_id, donation_code, reporter_name, reporter_role, target_org_name, reason, details, status, admin_note, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   insertComplaint.run(
@@ -401,7 +496,7 @@ export function seedDatabase(db, reset = false) {
   );
 
   const insertActivity = db.prepare(`
-    INSERT INTO activity (id, type, donation_id, title, actor, servings, timestamp)
+    INSERT OR REPLACE INTO activity (id, type, donation_id, title, actor, servings, timestamp)
     VALUES (?, ?, ?, ?, ?, ?, ?)
   `);
   [
@@ -411,6 +506,11 @@ export function seedDatabase(db, reset = false) {
     ['act-4', 'posted', 'fb-demo-101', 'Campus Tech Fest Veg Biryani Trays', 'TechFest Hospitality & Canteen', 60, iso(-45 * MIN)],
     ['act-5', 'rating', 'fb-demo-107', '5★ feedback for Campus Seminar Committee', 'Harbor Hope Shelter', 50, iso(-58 * MIN)],
   ].forEach((a) => insertActivity.run(...a));
+
+  if (!targetCity) {
+    seedExtraCity(db, 'delhi', now);
+    seedExtraCity(db, 'mumbai', now);
+  }
 }
 
 export function rowToUser(row) {
@@ -419,6 +519,7 @@ export function rowToUser(row) {
     id: row.id,
     email: row.email,
     role: row.role,
+    city: row.city || 'bengaluru',
     name: row.name,
     orgName: row.org_name,
     orgType: row.org_type,
@@ -454,6 +555,7 @@ export function rowToDonation(row, viewerRole = 'guest', viewerId = null) {
   return {
     id: row.id,
     code: row.code,
+    city: row.city || 'bengaluru',
     donorId: row.donor_id || undefined,
     donorName: row.donor_name,
     donorType: row.donor_type,

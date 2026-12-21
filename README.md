@@ -2,7 +2,7 @@
 
 **Good food deserves another destination.**
 
-FoodBridge is an upgraded, startup-ready hackathon platform connecting restaurants, hotels, college canteens, and event organizers with verified nearby NGOs and shelters. It combines a real **Node.js + SQLite backend** with an **automatic Browser Demo Mode** fallback (so the app works both full-stack locally and statically on GitHub Pages / offline HTML).
+FoodBridge is an upgraded, startup-ready hackathon platform based in **Bengaluru** connecting restaurants, hotels, college canteens, and event organizers with nearby NGOs and shelters. A header **city selector** switches clearly labeled sample data between **Bengaluru (default)**, **Delhi**, and **Mumbai** (not a live delivery network). It combines a real **Node.js + SQLite backend** with an **automatic Browser Demo Mode** fallback (so the app works both full-stack locally and statically on GitHub Pages / offline HTML).
 
 > **Safety & transparency notice:** FoodBridge and its AI food-photo assistant **do not** inspect, certify, or guarantee food safety from photographs alone. Donors remain responsible for manual inspection and applicable local food-safety rules. Demo seed listings, simulated SMS/dispatch logs, simulated route models, and rough CO₂e/water estimates are clearly labeled throughout the app.
 

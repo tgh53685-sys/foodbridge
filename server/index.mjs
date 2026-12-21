@@ -12,10 +12,12 @@ import {
 import {
   hashPassword,
   hashToken,
+  normalizeCity,
   openDatabase,
   rowToDonation,
   rowToUser,
   seedDatabase,
+  SUPPORTED_CITIES,
   verifyPassword,
 } from './db.mjs';
 
@@ -109,23 +111,29 @@ function getSessionUser(req) {
   return rowToUser(row);
 }
 
-function addNotification(audience, category, level, title, message, donationId = null) {
+function addNotification(audience, category, level, title, message, donationId = null, city = 'bengaluru') {
   db.prepare(
-    `INSERT INTO notifications (id, audience, category, level, title, message, donation_id, read_flag, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)`
-  ).run(`n-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, audience, category, level, title, message, donationId, new Date().toISOString());
+    `INSERT INTO notifications (id, audience, category, level, title, message, donation_id, read_flag, created_at, city)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`
+  ).run(`n-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, audience, category, level, title, message, donationId, new Date().toISOString(), normalizeCity(city));
 }
 
-function addActivity(type, donationId, title, actor, servings = null) {
+function addActivity(type, donationId, title, actor, servings = null, city = 'bengaluru') {
   db.prepare(
-    `INSERT INTO activity (id, type, donation_id, title, actor, servings, timestamp)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`
-  ).run(`act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, type, donationId, title, actor, servings, new Date().toISOString());
+    `INSERT INTO activity (id, type, donation_id, title, actor, servings, timestamp, city)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(`act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, type, donationId, title, actor, servings, new Date().toISOString(), normalizeCity(city));
 }
 
-function computeImpactFromDb() {
-  const donations = db.prepare('SELECT * FROM donations').all().map((r) => rowToDonation(r, 'admin'));
-  const users = db.prepare('SELECT * FROM users').all().map(rowToUser);
+function computeImpactFromDb(city = null) {
+  const donations = (city
+    ? db.prepare('SELECT * FROM donations WHERE city = ?').all(city)
+    : db.prepare('SELECT * FROM donations').all()
+  ).map((r) => rowToDonation(r, 'admin'));
+  const users = (city
+    ? db.prepare(`SELECT * FROM users WHERE city = ? OR city = 'all'`).all(city)
+    : db.prepare('SELECT * FROM users').all()
+  ).map(rowToUser);
   const totalDonations = donations.length;
   const completedList = donations.filter((d) => d.lifecycleStatus === 'completed' || d.lifecycleStatus === 'delivered');
   const claimedList = donations.filter((d) => d.status === 'claimed');
@@ -217,9 +225,10 @@ const server = http.createServer(async (req, res) => {
       }
       const id = `u-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
       const nowIso = new Date().toISOString();
+      const regCity = normalizeCity(body.city);
       db.prepare(
-        `INSERT INTO users (id, email, password_hash, role, name, org_name, org_type, phone, area, address, lat, lng, verification_status, capacity_kg, required_quantity_kg, dietary_prefs_json, pickup_available, max_distance_km, created_at, is_demo)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unverified', ?, ?, ?, 1, 10, ?, 0)`
+        `INSERT INTO users (id, email, password_hash, role, name, org_name, org_type, phone, area, address, lat, lng, verification_status, capacity_kg, required_quantity_kg, dietary_prefs_json, pickup_available, max_distance_km, created_at, is_demo, city)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unverified', ?, ?, ?, 1, 10, ?, 0, ?)`
       ).run(
         id,
         email,
@@ -236,14 +245,15 @@ const server = http.createServer(async (req, res) => {
         role === 'ngo' ? Number(body.capacityKg) || 40 : 0,
         role === 'ngo' ? Number(body.requiredQuantityKg) || 20 : 0,
         JSON.stringify(Array.isArray(body.dietaryPrefs) ? body.dietaryPrefs : ['vegetarian', 'vegan', 'bakery']),
-        nowIso
+        nowIso,
+        regCity
       );
       const user = rowToUser(db.prepare('SELECT * FROM users WHERE id = ?').get(id));
       const token = crypto.randomBytes(32).toString('hex');
       db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)').run(
         hashToken(token), id, new Date(Date.now() + 7 * 24 * HOUR_MS).toISOString()
       );
-      addNotification('admin', 'trust', 'info', 'New account registered', `${user.orgName} (${user.role}) registered as Unverified.`);
+      addNotification('admin', 'trust', 'info', 'New account registered', `${user.orgName} (${user.role}) registered as Unverified.`, null, regCity);
       return sendJson(res, 201, { token, user });
     }
 
@@ -260,20 +270,21 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { user: viewer });
     }
 
-    // 3. Bootstrap public state (donations, public NGO list, notifications, ratings, complaints, activity)
+    // 3. Bootstrap public state scoped by ?city=bengaluru|delhi|mumbai
     if (req.method === 'GET' && pathname === '/api/bootstrap') {
+      const city = normalizeCity(url.searchParams.get('city'));
       const donations = db
-        .prepare('SELECT * FROM donations ORDER BY created_at DESC')
-        .all()
+        .prepare('SELECT * FROM donations WHERE city = ? ORDER BY created_at DESC')
+        .all(city)
         .map((r) => rowToDonation(r, viewerRole, viewer?.id || null));
-      const allUsers = db.prepare('SELECT * FROM users ORDER BY created_at DESC').all().map((r) => {
+      const allUsers = db.prepare(`SELECT * FROM users WHERE city = ? OR city = 'all' ORDER BY created_at DESC`).all(city).map((r) => {
         const u = rowToUser(r);
         if (viewerRole !== 'admin' && viewer?.id !== u.id) {
           return { ...u, email: 'private', phone: 'private' };
         }
         return u;
       });
-      const notifications = db.prepare('SELECT * FROM notifications ORDER BY created_at DESC LIMIT 60').all().map((n) => ({
+      const notifications = db.prepare('SELECT * FROM notifications WHERE city = ? ORDER BY created_at DESC LIMIT 60').all(city).map((n) => ({
         id: n.id,
         audience: n.audience,
         category: n.category,
@@ -284,14 +295,14 @@ const server = http.createServer(async (req, res) => {
         read: Boolean(n.read_flag),
         timestamp: n.created_at,
       }));
-      const ratings = db.prepare('SELECT * FROM ratings ORDER BY created_at DESC').all().map((r) => ({
+      const ratings = db.prepare('SELECT * FROM ratings WHERE city = ? ORDER BY created_at DESC').all(city).map((r) => ({
         id: r.id, donationId: r.donation_id, donationCode: r.donation_code, fromName: r.from_name,
         fromRole: r.from_role, toOrgId: r.to_org_id || undefined, toOrgName: r.to_org_name,
         score: r.score, comment: r.comment, createdAt: r.created_at,
       }));
       const complaints = (viewerRole === 'admin'
-        ? db.prepare('SELECT * FROM complaints ORDER BY created_at DESC').all()
-        : db.prepare('SELECT * FROM complaints ORDER BY created_at DESC LIMIT 10').all()
+        ? db.prepare('SELECT * FROM complaints WHERE city = ? ORDER BY created_at DESC').all(city)
+        : db.prepare('SELECT * FROM complaints WHERE city = ? ORDER BY created_at DESC LIMIT 10').all(city)
       ).map((c) => ({
         id: c.id, donationId: c.donation_id || undefined, donationCode: c.donation_code || undefined,
         reporterName: viewerRole === 'admin' ? c.reporter_name : 'Verified member',
@@ -299,15 +310,16 @@ const server = http.createServer(async (req, res) => {
         reason: c.reason, details: c.details, status: c.status,
         adminNote: c.admin_note || undefined, createdAt: c.created_at,
       }));
-      const activity = db.prepare('SELECT * FROM activity ORDER BY timestamp DESC LIMIT 40').all();
+      const activity = db.prepare('SELECT * FROM activity WHERE city = ? ORDER BY timestamp DESC LIMIT 40').all(city);
       return sendJson(res, 200, {
+        city,
         donations,
         users: allUsers,
         notifications,
         ratings,
         complaints,
         activity,
-        impact: computeImpactFromDb(),
+        impact: computeImpactFromDb(city),
       });
     }
 
@@ -318,13 +330,14 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { analysis });
     }
 
-    // 5. Smart NGO matching for a specific donation
+    // 5. Smart NGO matching for a specific donation (same city only)
     const matchRoute = pathname.match(/^\/api\/donations\/([^/]+)\/matches$/);
     if (req.method === 'GET' && matchRoute) {
       const id = decodeURIComponent(matchRoute[1]);
       const row = db.prepare('SELECT * FROM donations WHERE id = ?').get(id);
       if (!row) return sendJson(res, 404, { error: 'Donation not found.' });
-      const users = db.prepare('SELECT * FROM users').all().map(rowToUser);
+      const donCity = normalizeCity(row.city);
+      const users = db.prepare(`SELECT * FROM users WHERE city = ?`).all(donCity).map(rowToUser);
       const matches = matchNgosForDonation(rowToDonation(row, 'admin'), users);
       return sendJson(res, 200, { matches });
     }
@@ -356,8 +369,10 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 400, { error: 'Safe distribution deadline must be in the future.' });
       }
       const id = `fb-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
-      const existingCount = db.prepare('SELECT COUNT(*) as c FROM donations').get().c;
-      const code = `FB-${101 + existingCount}`;
+      const donCity = normalizeCity(body.city);
+      const existingCount = db.prepare('SELECT COUNT(*) as c FROM donations WHERE city = ?').get(donCity).c;
+      const codePrefix = donCity === 'delhi' ? 'DL' : donCity === 'mumbai' ? 'MB' : 'FB';
+      const code = `${codePrefix}-${101 + existingCount}`;
       const nowIso = new Date().toISOString();
       const catImg = {
         vegetarian: '/images/vegetarian.jpg',
@@ -386,8 +401,8 @@ const server = http.createServer(async (req, res) => {
           allergens_json, storage_req, prepared_at, pickup_window_start, deadline,
           pickup_area, pickup_address, lat, lng, safety_confirmed, status,
           lifecycle_status, lifecycle_history_json, claim_json, ai_analysis_json,
-          image, photo_data_url, created_at, is_demo
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'available', 'listed', ?, NULL, ?, ?, ?, ?, 0)
+          image, photo_data_url, created_at, is_demo, city
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'available', 'listed', ?, NULL, ?, ?, ?, ?, 0, ?)
       `).run(
         id, code, viewer?.id || null,
         String(body.donorName || viewer?.orgName || 'Campus Donor').slice(0, 100),
@@ -407,27 +422,29 @@ const server = http.createServer(async (req, res) => {
         body.deadline,
         String(body.pickupArea || 'Central Area').slice(0, 100),
         String(body.pickupAddress || body.pickupArea || 'Central Area').slice(0, 180),
-        Number(body.location?.lat) || 12.9716,
-        Number(body.location?.lng) || 77.5946,
+        Number(body.location?.lat) || (donCity === 'delhi' ? 28.6139 : donCity === 'mumbai' ? 19.076 : 12.9716),
+        Number(body.location?.lng) || (donCity === 'delhi' ? 77.209 : donCity === 'mumbai' ? 72.8777 : 77.5946),
         JSON.stringify(history),
         body.aiAnalysis ? JSON.stringify(body.aiAnalysis) : null,
         catImg[category],
         typeof body.photoDataUrl === 'string' && body.photoDataUrl.startsWith('data:image/')
           ? body.photoDataUrl.slice(0, 450000)
           : null,
-        nowIso
+        nowIso,
+        donCity
       );
 
       const created = rowToDonation(db.prepare('SELECT * FROM donations WHERE id = ?').get(id), 'admin');
       const urgent = isUrgentDonation(created);
-      addActivity('posted', id, created.title, created.donorName, created.servings);
+      addActivity('posted', id, created.title, created.donorName, created.servings, donCity);
       addNotification(
         'ngo',
         urgent ? 'urgent' : 'posts',
         urgent ? 'warning' : 'success',
-        urgent ? `URGENT: ${code} posted` : `New surplus: ${code}`,
+        urgent ? `PICKUP SOON: ${code} posted` : `New listing: ${code}`,
         `${created.donorName} listed ${created.servings} servings (${created.weightKg} kg) at ${created.pickupArea}.`,
-        id
+        id,
+        donCity
       );
       return sendJson(res, 201, { donation: rowToDonation(db.prepare('SELECT * FROM donations WHERE id = ?').get(id), viewerRole, viewer?.id || null) });
     }
@@ -462,14 +479,14 @@ const server = http.createServer(async (req, res) => {
       };
       const history = [...d.lifecycleHistory];
       if (!history.some((h) => h.step === 'ngo_notified')) {
-        history.push({ step: 'ngo_notified', label: 'NGO notified', actor: 'Smart Matcher', note: `Notified ${orgName}.`, timestamp: nowIso });
+        history.push({ step: 'ngo_notified', label: 'NGO notified', actor: 'Match helper', note: `Notified ${orgName}.`, timestamp: nowIso });
       }
-      history.push({ step: 'accepted', label: 'Donation accepted', actor: orgName, note: `Claimed with pickup OTP issued (demo).`, timestamp: nowIso });
+      history.push({ step: 'accepted', label: 'Donation accepted', actor: orgName, note: `Claimed with demo pickup code issued.`, timestamp: nowIso });
       db.prepare(
         `UPDATE donations SET status = 'claimed', lifecycle_status = 'accepted', claim_json = ?, lifecycle_history_json = ? WHERE id = ?`
       ).run(JSON.stringify(claim), JSON.stringify(history), id);
-      addActivity('claimed', id, d.title, orgName, d.servings);
-      addNotification('all', 'claims', 'warning', `Demo handoff code ready (${d.code})`, `Sample alert (no real SMS sent): claimed by ${orgName}. 6-digit demo pickup code generated.`, id);
+      addActivity('claimed', id, d.title, orgName, d.servings, d.city);
+      addNotification('all', 'claims', 'warning', `Demo handoff code ready (${d.code})`, `Sample alert (no real SMS sent): claimed by ${orgName}. 6-digit demo pickup code generated.`, id, d.city);
       const updated = rowToDonation(db.prepare('SELECT * FROM donations WHERE id = ?').get(id), viewerRole === 'guest' ? 'ngo' : viewerRole, viewer?.id || null);
       return sendJson(res, 200, { donation: updated });
     }
@@ -507,8 +524,8 @@ const server = http.createServer(async (req, res) => {
       db.prepare(`UPDATE donations SET lifecycle_status = ?, lifecycle_history_json = ?, claim_json = ? WHERE id = ?`).run(
         nextStep, JSON.stringify(history), claim ? JSON.stringify(claim) : null, id
       );
-      addActivity('status', id, `${LIFECYCLE_LABELS[nextStep]} — ${d.code}`, String(body.actor || viewer?.orgName || 'Ops'), d.servings);
-      addNotification('all', 'lifecycle', 'info', `${d.code}: ${LIFECYCLE_LABELS[nextStep]}`, body.note || `Lifecycle updated (simulated demo tracking).`, id);
+      addActivity('status', id, `${LIFECYCLE_LABELS[nextStep]} — ${d.code}`, String(body.actor || viewer?.orgName || 'Ops'), d.servings, d.city);
+      addNotification('all', 'lifecycle', 'info', `${d.code}: ${LIFECYCLE_LABELS[nextStep]}`, body.note || `Lifecycle updated (simulated demo tracking).`, id, d.city);
       return sendJson(res, 200, { donation: rowToDonation(db.prepare('SELECT * FROM donations WHERE id = ?').get(id), viewerRole === 'guest' ? 'ngo' : viewerRole, viewer?.id || null) });
     }
 
@@ -533,15 +550,15 @@ const server = http.createServer(async (req, res) => {
           step: 'picked_up',
           label: LIFECYCLE_LABELS.picked_up,
           actor: claim.organizationName,
-          note: `Pickup OTP verified at handoff.`,
+          note: `Demo pickup code confirmed at handoff.`,
           timestamp: nowIso,
         },
       ];
       db.prepare(`UPDATE donations SET claim_json = ?, lifecycle_status = 'picked_up', lifecycle_history_json = ? WHERE id = ?`).run(
         JSON.stringify(claim), JSON.stringify(history), id
       );
-      addActivity('verified', id, d.title, claim.organizationName, d.servings);
-      addNotification('all', 'claims', 'success', `OTP verified: ${d.code}`, `${claim.organizationName} confirmed physical pickup handoff.`, id);
+      addActivity('verified', id, d.title, claim.organizationName, d.servings, d.city);
+      addNotification('all', 'claims', 'success', `Demo handoff confirmed: ${d.code}`, `${claim.organizationName} confirmed simulated pickup handoff.`, id, d.city);
       return sendJson(res, 200, { donation: rowToDonation(db.prepare('SELECT * FROM donations WHERE id = ?').get(id), viewerRole === 'guest' ? 'ngo' : viewerRole, viewer?.id || null) });
     }
 
@@ -588,8 +605,8 @@ const server = http.createServer(async (req, res) => {
       );
       const updated = rowToUser(db.prepare('SELECT * FROM users WHERE id = ?').get(targetId));
       if (updated) {
-        addActivity('verification', null, `${updated.orgName} → ${nextStatus.toUpperCase()}`, viewer.name);
-        addNotification('all', 'trust', nextStatus === 'verified' ? 'success' : 'warning', 'Verification updated', `${updated.orgName} status set to ${nextStatus} by Admin.`);
+        addActivity('verification', null, `${updated.orgName} → ${nextStatus.toUpperCase()}`, viewer.name, null, updated.city);
+        addNotification('all', 'trust', nextStatus === 'verified' ? 'success' : 'warning', 'Verification updated', `${updated.orgName} status set to ${nextStatus} by Admin.`, null, updated.city);
       }
       return sendJson(res, 200, { user: updated });
     }
@@ -600,9 +617,11 @@ const server = http.createServer(async (req, res) => {
       const score = Math.max(1, Math.min(5, Math.round(Number(body.score) || 5)));
       const id = `r-${Date.now()}`;
       const nowIso = new Date().toISOString();
+      const donRow = body.donationId ? db.prepare('SELECT city FROM donations WHERE id = ?').get(String(body.donationId)) : null;
+      const rCity = normalizeCity(donRow?.city || body.city);
       db.prepare(
-        `INSERT INTO ratings (id, donation_id, donation_code, from_name, from_role, to_org_id, to_org_name, score, comment, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO ratings (id, donation_id, donation_code, from_name, from_role, to_org_id, to_org_name, score, comment, created_at, city)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).run(
         id, String(body.donationId || ''), String(body.donationCode || 'FB'),
         String(body.fromName || viewer?.orgName || 'Member'),
@@ -611,7 +630,8 @@ const server = http.createServer(async (req, res) => {
         String(body.toOrgName || 'Organization'),
         score,
         String(body.comment || '').slice(0, 300),
-        nowIso
+        nowIso,
+        rCity
       );
       if (body.toOrgId) {
         const stats = db.prepare('SELECT AVG(score) as a, COUNT(*) as c FROM ratings WHERE to_org_id = ?').get(body.toOrgId);
@@ -619,7 +639,7 @@ const server = http.createServer(async (req, res) => {
           Math.round((stats.a || score) * 10) / 10, stats.c || 1, body.toOrgId
         );
       }
-      addActivity('rating', body.donationId || null, `${score}★ rating for ${body.toOrgName}`, String(body.fromName || 'Member'));
+      addActivity('rating', body.donationId || null, `${score}★ rating for ${body.toOrgName}`, String(body.fromName || 'Member'), null, rCity);
       return sendJson(res, 201, { ok: true, id });
     }
 
@@ -630,9 +650,11 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 400, { error: 'Target organization and reason are required.' });
       }
       const id = `cmp-${Date.now()}`;
+      const donRow = body.donationId ? db.prepare('SELECT city FROM donations WHERE id = ?').get(String(body.donationId)) : null;
+      const cCity = normalizeCity(donRow?.city || body.city);
       db.prepare(
-        `INSERT INTO complaints (id, donation_id, donation_code, reporter_name, reporter_role, target_org_name, reason, details, status, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?)`
+        `INSERT INTO complaints (id, donation_id, donation_code, reporter_name, reporter_role, target_org_name, reason, details, status, created_at, city)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)`
       ).run(
         id, body.donationId || null, body.donationCode || null,
         String(body.reporterName || viewer?.orgName || 'Member'),
@@ -640,9 +662,10 @@ const server = http.createServer(async (req, res) => {
         String(body.targetOrgName).slice(0, 100),
         String(body.reason).slice(0, 100),
         String(body.details || '').slice(0, 500),
-        new Date().toISOString()
+        new Date().toISOString(),
+        cCity
       );
-      addNotification('admin', 'trust', 'danger', 'New report submitted', `Complaint regarding ${body.targetOrgName}: ${body.reason}.`, body.donationId || null);
+      addNotification('admin', 'trust', 'danger', 'New report submitted', `Complaint regarding ${body.targetOrgName}: ${body.reason}.`, body.donationId || null, cCity);
       return sendJson(res, 201, { ok: true, id });
     }
 
@@ -670,10 +693,12 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true });
     }
 
-    // 16. Reset demo DB
+    // 16. Reset demo DB (single city when body.city is supplied, else all cities)
     if (req.method === 'POST' && pathname === '/api/demo/reset') {
-      seedDatabase(db, true);
-      return sendJson(res, 200, { ok: true });
+      const body = await parseBody(req);
+      const targetCity = body.city && SUPPORTED_CITIES.includes(body.city) ? body.city : null;
+      seedDatabase(db, true, targetCity);
+      return sendJson(res, 200, { ok: true, city: targetCity || 'all' });
     }
 
     return sendJson(res, 404, { error: `Unknown endpoint: ${req.method} ${pathname}` });

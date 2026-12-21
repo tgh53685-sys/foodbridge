@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import type {
   AIAnalysisResult,
   AppPage,
+  CityId,
   Donation,
   FoodCategory,
   NewDonationInput,
@@ -9,11 +10,11 @@ import type {
   UserProfile,
   VegClassification,
 } from '../types';
+import { getCityConfig } from '../data/cities';
 import { CATEGORY_IMAGE_MAP } from '../data/sampleData';
 import { CATEGORY_LIST, CATEGORY_META, toLocalDateTimeInput } from '../utils/format';
 import {
   ALLERGEN_OPTIONS,
-  CAMPUS_AREAS,
   STORAGE_META,
   matchNgosForDonation,
 } from '../utils/intelligence';
@@ -31,6 +32,7 @@ import {
 } from '../components/Icons';
 
 interface DonateFoodPageProps {
+  selectedCity: CityId;
   currentUser: UserProfile | null;
   users: UserProfile[];
   apiBase: string | null;
@@ -40,6 +42,7 @@ interface DonateFoodPageProps {
 }
 
 export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
+  selectedCity,
   currentUser,
   users,
   apiBase,
@@ -47,6 +50,9 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
   onAddDonation,
   onNavigate,
 }) => {
+  const cityConfig = getCityConfig(selectedCity);
+  const cityAreas = cityConfig.areas;
+
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [servings, setServings] = useState('30');
@@ -60,12 +66,18 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
   const [pickupWindowStart, setPickupWindowStart] = useState(() => toLocalDateTimeInput(0));
   const [deadline, setDeadline] = useState(() => toLocalDateTimeInput(3.5 * 60 * 60 * 1000));
   const [areaIdx, setAreaIdx] = useState(0);
-  const [pickupArea, setPickupArea] = useState(CAMPUS_AREAS[0].label);
+  const [customAreaOverride, setCustomAreaOverride] = useState<{ city: CityId; label: string } | null>(null);
   const [pickupAddress, setPickupAddress] = useState(currentUser?.address || '');
   const [donorName, setDonorName] = useState(currentUser?.orgName || '');
   const [donorType, setDonorType] = useState(currentUser?.orgType || 'College canteen');
   const [donorContact, setDonorContact] = useState(currentUser?.phone || '');
   const [safetyConfirmed, setSafetyConfirmed] = useState(false);
+
+  const safeAreaIdx = Math.min(areaIdx, Math.max(0, cityAreas.length - 1));
+  const pickupArea =
+    customAreaOverride?.city === selectedCity
+      ? customAreaOverride.label
+      : cityAreas[safeAreaIdx].label;
 
   const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
   const [photoHint, setPhotoHint] = useState('');
@@ -170,7 +182,8 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
         deadline: new Date(deadline).toISOString(),
         pickupArea: pickupArea.trim(),
         pickupAddress: pickupAddress.trim() || pickupArea.trim(),
-        location: CAMPUS_AREAS[areaIdx]?.location || CAMPUS_AREAS[0].location,
+        location: cityAreas[safeAreaIdx]?.location || cityAreas[0].location,
+        city: selectedCity,
         donorName: donorName.trim(),
         donorType,
         donorContact: donorContact.trim(),
@@ -263,11 +276,11 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
     <div className="page-transition">
       <section className="page-header">
         <div className="container">
-          <span className="section-kicker">Step 1 of demo · Donor</span>
-          <h1>Post surplus food</h1>
+          <span className="section-kicker">Step 1 of demo · Donor · {cityConfig.label}</span>
+          <h1>Post surplus food ({cityConfig.label})</h1>
           <p>
-            Fill out the quick form below so nearby NGOs can see what is
-            available and claim it before the pickup deadline.
+            Fill out the quick form below so nearby {cityConfig.label} sample NGOs
+            can see what is available and claim it before the pickup deadline.
           </p>
         </div>
       </section>
@@ -350,26 +363,26 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
               </div>
             </div>
 
-            <div className="form-section-title" style={{ marginTop: 4 }}>2. Pickup area &amp; deadline (required)</div>
+            <div className="form-section-title" style={{ marginTop: 4 }}>2. {cityConfig.label} pickup area &amp; deadline (required)</div>
 
             <div className="field-row">
               <div className="field">
                 <label htmlFor="donate-area-preset" className="field-label">
-                  City area *
-                  <span className="field-hint">Used to find nearby NGOs</span>
+                  {cityConfig.label} area *
+                  <span className="field-hint">Used to match {cityConfig.label} sample NGOs</span>
                 </label>
                 <select
                   id="donate-area-preset"
                   className="field-select"
-                  value={areaIdx}
+                  value={safeAreaIdx}
                   onChange={(e) => {
                     const idx = Number(e.target.value);
                     setAreaIdx(idx);
-                    setPickupArea(CAMPUS_AREAS[idx].label);
+                    setCustomAreaOverride(null);
                     clearError('pickupArea');
                   }}
                 >
-                  {CAMPUS_AREAS.map((a, idx) => (
+                  {cityAreas.map((a, idx) => (
                     <option key={a.label} value={idx}>{a.label}</option>
                   ))}
                 </select>
@@ -520,7 +533,7 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
                 <div className="field-row">
                   <div className="field">
                     <label htmlFor="donate-pickupArea" className="field-label">Public landmark label</label>
-                    <input id="donate-pickupArea" type="text" className="field-input" value={pickupArea} onChange={(e) => setPickupArea(e.target.value)} />
+                    <input id="donate-pickupArea" type="text" className="field-input" value={pickupArea} onChange={(e) => setCustomAreaOverride({ city: selectedCity, label: e.target.value })} />
                   </div>
                   <div className="field">
                     <label htmlFor="donate-pickupAddress" className="field-label">Exact gate / room (private)</label>
