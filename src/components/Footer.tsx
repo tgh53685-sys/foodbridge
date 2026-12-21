@@ -21,9 +21,10 @@ export const Footer: React.FC<FooterProps> = ({ cityLabel, onNavigate, onOpenRes
             </span>
           </div>
           <p className="footer-desc">
-            College hackathon demo based in Bengaluru, helping canteens,
-            restaurants, and events share surplus food with nearby NGOs and
-            shelters. Currently viewing <strong>{cityLabel}</strong> sample data
+            College hackathon demo based in Bengaluru, helping cafés,
+            restaurants, college canteens, and event organisers donate safe
+            surplus food to nearby NGOs, shelters, and community kitchens.
+            Currently viewing <strong>{cityLabel}</strong> sample data
             (Bengaluru, Delhi, and Mumbai demo sets available in the header).
           </p>
         </div>
@@ -32,24 +33,24 @@ export const Footer: React.FC<FooterProps> = ({ cityLabel, onNavigate, onOpenRes
           <h3 className="footer-heading">Explore</h3>
           <div className="footer-links">
             <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'home' })}>Home</button>
-            <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'find' })}>Find food</button>
-            <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'donate' })}>Donate food</button>
+            <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'find' })}>Find surplus food</button>
+            <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'donate' })}>Donate surplus</button>
             <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'routes' })}>Pickup order</button>
             <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'impact' })}>Impact estimates</button>
             <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'donor-dashboard' })}>Donor view</button>
             <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'ngo-dashboard' })}>NGO view</button>
-            <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'admin-dashboard' })}>Admin view</button>
+            <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'admin-dashboard' })}>Admin demo view</button>
           </div>
         </div>
 
         <div>
           <h3 className="footer-heading">Food safety &amp; demo note</h3>
           <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-on-dark-muted)', lineHeight: 1.55, marginBottom: 12 }}>
-            FoodBridge does not inspect, certify, or guarantee food safety.
-            Donors remain responsible for following local food-safety rules.
-            Sample listings, organizations, SMS alerts, pickup codes, routes,
-            and impact numbers are clearly labeled demo data — switching cities
-            changes sample data only, not a live delivery network.
+            FoodBridge is a surplus food rescue coordination prototype — not a
+            tiffin, ordering, or delivery service. It does not inspect, certify,
+            or guarantee food safety; donors remain responsible for following
+            local rules. Listings, NGOs, demo verification tags, alerts, pickup
+            codes, routes, and impact numbers are sample/demo data only.
           </p>
           <button type="button" className="btn btn--secondary btn--sm" onClick={onOpenReset}>
             <IconRefresh size={14} /> Reset {cityLabel} demo

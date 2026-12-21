@@ -15,10 +15,11 @@ export const StatusDonutChart: React.FC<{ stats: Stats }> = ({ stats }) => {
   const circumference = 2 * Math.PI * radius;
 
   const segments = [
-    { label: 'Handoff confirmed', value: stats.totalVerified, color: '#133A2B' },
-    { label: 'Claimed (pending handoff)', value: stats.totalOtpPending, color: '#DC6D2F' },
-    { label: 'Available now', value: stats.totalAvailable, color: '#83CC3C' },
-    { label: 'Past deadline (blocked)', value: stats.totalExpired, color: '#B5ADA0' },
+    { label: 'Collected (demo)', value: stats.totalCollected, color: '#133A2B' },
+    { label: 'Pickup scheduled', value: stats.totalPickupScheduled, color: '#24614D' },
+    { label: 'Claimed', value: stats.totalClaimedOnly, color: '#DC6D2F' },
+    { label: 'Available', value: stats.totalAvailable, color: '#83CC3C' },
+    { label: 'Expired', value: stats.totalExpired, color: '#B5ADA0' },
   ];
 
   let offset = 0;
@@ -30,7 +31,7 @@ export const StatusDonutChart: React.FC<{ stats: Stats }> = ({ stats }) => {
         height="176"
         viewBox="0 0 176 176"
         role="img"
-        aria-label={`Sample listing breakdown: ${stats.totalVerified} confirmed, ${stats.totalOtpPending} pending handoff, ${stats.totalAvailable} available, ${stats.totalExpired} past deadline`}
+        aria-label={`Sample listing breakdown: ${stats.totalCollected} collected, ${stats.totalPickupScheduled} pickup scheduled, ${stats.totalClaimedOnly} claimed, ${stats.totalAvailable} available, ${stats.totalExpired} expired`}
       >
         <circle cx="88" cy="88" r={radius} fill="none" stroke="#EFE8DA" strokeWidth="22" />
         {segments.map((seg) => {

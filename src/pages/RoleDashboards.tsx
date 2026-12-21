@@ -514,15 +514,16 @@ export const AdminDashboardPage: React.FC<{
               <thead>
                 <tr>
                   <th>Code</th>
-                  <th>Title</th>
-                  <th>Donor status</th>
+                  <th>Surplus listing</th>
+                  <th>Donor status (demo)</th>
                   <th>Review note</th>
-                  <th>Progress</th>
+                  <th>Status</th>
                   <th />
                 </tr>
               </thead>
               <tbody>
                 {donations.map((d) => {
+                  const st = getEffectiveStatus(d);
                   const suspicious = d.donorVerification !== 'verified' && d.vegType === 'non-veg' && d.weightKg >= 8;
                   return (
                     <tr key={d.id}>
@@ -530,9 +531,9 @@ export const AdminDashboardPage: React.FC<{
                       <td><strong>{d.title}</strong></td>
                       <td><VerificationBadge status={d.donorVerification} compact /></td>
                       <td style={{ fontSize: 'var(--text-xs)', fontWeight: suspicious ? 600 : 400, color: suspicious ? 'var(--orange-600)' : 'var(--ink-muted)' }}>
-                        {suspicious ? 'Extra check (unverified + non-veg)' : getEffectiveStatus(d) === 'expired' ? 'Past deadline blocked' : 'Normal'}
+                        {suspicious ? 'Extra check (unverified + non-veg)' : st === 'expired' ? 'Expired — claims blocked' : 'Normal (demo)'}
                       </td>
-                      <td className="mono">{d.lifecycleStatus}</td>
+                      <td><span className="veg-chip">{st.replace('_', ' ')}</span></td>
                       <td>
                         <button type="button" className="btn btn--secondary btn--sm" onClick={() => onNavigate({ name: 'detail', id: d.id })}>
                           Inspect <IconArrowRight size={13} />

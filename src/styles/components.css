@@ -310,8 +310,8 @@
    Hero & "Try the Demo" Choice Cards
    ========================================================================== */
 .hero {
-  padding-top: clamp(18px, 2.5vw, 28px);
-  padding-bottom: clamp(20px, 3vw, 32px);
+  padding-top: clamp(12px, 1.8vw, 20px);
+  padding-bottom: clamp(16px, 2.2vw, 26px);
 }
 
 .hero-grid {
@@ -325,7 +325,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 18px;
+  gap: 14px;
   min-width: 0;
   max-width: 100%;
 }

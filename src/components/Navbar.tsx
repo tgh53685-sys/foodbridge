@@ -69,8 +69,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const navItems: Array<{ id: AppPage['name']; label: string }> = [
     { id: 'home', label: 'Home' },
-    { id: 'find', label: `Find food (${availableCount})` },
-    { id: 'donate', label: 'Donate food' },
+    { id: 'find', label: `Find surplus (${availableCount})` },
+    { id: 'donate', label: 'Donate surplus' },
     { id: 'routes', label: 'Pickup order' },
     { id: 'impact', label: 'Impact' },
   ];
@@ -82,9 +82,9 @@ export const Navbar: React.FC<NavbarProps> = ({
           {apiMode === 'sqlite-api' ? 'Local server demo' : 'Browser demo'}
         </span>
         <span>
-          <strong>Sample data ({cityConfig.label}):</strong> listings, NGOs,
-          impact numbers, SMS alerts, pickup codes (OTP), and routes are
-          simulated — not a live network.
+          <strong>Sample data ({cityConfig.label}):</strong> surplus rescue
+          listings, NGOs, alerts, demo pickup codes, routes, and estimates are
+          simulated — not a live ordering or delivery service.
         </span>
       </div>
 

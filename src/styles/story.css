@@ -1722,3 +1722,393 @@ body::before {
     display: none;
   }
 }
+
+/* ==========================================================================
+   7. Food-Rescue Redesign: Live 5-Beat Hero HUD, Hotspots, Steel Tray & Bin
+   ========================================================================== */
+.hero-mini-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(19, 58, 43, 0.16);
+  background: rgba(255, 253, 248, 0.92);
+  color: var(--forest-900);
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-sm);
+  transition: transform 200ms ease, background-color 200ms ease;
+}
+.hero-mini-icon-btn:hover {
+  background: #edf7dc;
+  transform: rotate(-20deg) scale(1.05);
+}
+
+@keyframes hotspotCardIn {
+  from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.98); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+.hero-scene-shell {
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: auto;
+  min-height: 0;
+}
+
+.hero-scene-canvas-host {
+  aspect-ratio: 16 / 9.2;
+  min-height: 230px;
+  max-height: 310px;
+  height: auto;
+}
+
+.hero-hotspot-card {
+  position: absolute;
+  top: 52px;
+  left: 12px;
+  right: 12px;
+  z-index: 6;
+  padding: 10px 13px;
+  border-radius: 14px;
+  background: rgba(12, 38, 28, 0.94);
+  color: #faf6ee;
+  border: 1px solid rgba(178, 232, 115, 0.48);
+  box-shadow: 0 14px 32px rgba(10, 32, 23, 0.36);
+  backdrop-filter: blur(10px);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  animation: hotspotCardIn 240ms var(--ease-out) both;
+}
+.hero-hotspot-card strong {
+  color: var(--lime-300);
+  font-size: 0.74rem;
+}
+.hero-hotspot-close {
+  border: 0;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.hero-scene-bottom-hud {
+  position: relative;
+  z-index: 5;
+  padding: 10px 12px 12px;
+  background: rgba(255, 253, 248, 0.76);
+  border-top: 1px solid rgba(19, 58, 43, 0.08);
+  backdrop-filter: blur(10px);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.hero-hotspots-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+}
+
+.scene-tag--btn {
+  cursor: pointer;
+  pointer-events: auto;
+  border: 1px solid rgba(19, 58, 43, 0.14);
+  padding: 4px 10px;
+  font-size: 0.68rem;
+  transition: background-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+.scene-tag--btn:hover {
+  background: #edf7dc;
+  transform: translateY(-1px);
+}
+.scene-tag--btn.is-active {
+  background: var(--forest-900);
+  color: #faf6ee;
+  border-color: var(--forest-900);
+}
+
+.hero-beats-bar {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 253, 248, 0.95);
+  border: 1px solid rgba(19, 58, 43, 0.12);
+  box-shadow: var(--shadow-sm);
+}
+
+.hero-beat-pill {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 0.66rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 220ms ease, color 220ms ease;
+}
+.hero-beat-pill span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: rgba(19, 58, 43, 0.1);
+  font-size: 0.6rem;
+}
+.hero-beat-pill.is-active {
+  background: var(--forest-900);
+  color: #faf6ee;
+}
+.hero-beat-pill.is-active span {
+  background: var(--lime-400);
+  color: var(--forest-950);
+}
+
+.hero-beat-caption {
+  margin: 0;
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--forest-900);
+  background: rgba(237, 247, 220, 0.65);
+  padding: 5px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(114, 184, 46, 0.22);
+}
+
+/* Fallback tray & hub text */
+.fallback-tray {
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  margin-left: -32px;
+  animation: floatGentle 3.6s ease-in-out infinite;
+}
+.fallback-hub-sub {
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  opacity: 0.75;
+  margin-bottom: 3px;
+}
+
+/* StoryOverlay: route drawn in Stage 3+ */
+.story-route-svg.is-drawn .story-route-bloom {
+  stroke-dashoffset: 0;
+  opacity: 0.52;
+}
+.story-route-svg.is-drawn .story-route-core {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+.story-route-svg.is-drawn .story-route-chase {
+  opacity: 0.92;
+  animation: routeDashChase 1.2s linear infinite;
+}
+
+/* StoryOverlay: subtle closed diverted waste bin + emerald redirect arrow */
+.story-bin-divert {
+  position: absolute;
+  left: 27%;
+  bottom: 58px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  opacity: 0.92;
+}
+.story-bin-divert span {
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lime-200);
+  margin-top: -2px;
+}
+
+/* StoryOverlay: floating listing / match info cards in flex flow above viewport */
+.story-float-card {
+  position: relative;
+  z-index: 12;
+  flex-shrink: 0;
+  max-width: min(94%, 560px);
+  padding: 8px 16px;
+  border-radius: 14px;
+  background: rgba(11, 36, 26, 0.92);
+  border: 1px solid rgba(178, 232, 115, 0.5);
+  color: #faf6ee;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: center;
+  font-size: 0.74rem;
+  margin-bottom: 4px;
+  animation: hotspotCardIn 260ms var(--ease-out) both;
+}
+.story-float-card strong {
+  color: var(--lime-300);
+  font-size: 0.76rem;
+}
+
+/* Extra bottom clearance so 2-line donor/NGO badges never touch dock cards or Back/Replay */
+.story-viewport {
+  margin-bottom: 52px;
+}
+.story-theater--s4 .story-viewport {
+  margin-bottom: 56px;
+}
+
+/* StoryOverlay: CSS 3D Covered Stainless Bulk Catering Tray */
+.steel-tray-3d {
+  position: relative;
+  width: 92px;
+  height: 44px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transform-style: preserve-3d;
+  transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.story-crate-btn:hover .steel-tray-3d {
+  transform: scale(1.07) translateY(-2px);
+}
+.steel-tray-3d.is-burst {
+  animation: crateSpinPop 720ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.steel-tray-glow {
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  width: 72px;
+  height: 36px;
+  margin-left: -36px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 224, 130, 0.72), rgba(144, 214, 70, 0.28) 55%, transparent 78%);
+  filter: blur(8px);
+  opacity: 0;
+  transition: opacity 420ms ease;
+}
+.steel-tray-3d.is-open .steel-tray-glow {
+  opacity: 1;
+}
+.steel-tray-pan {
+  position: relative;
+  width: 82px;
+  height: 26px;
+  border-radius: 4px 4px 8px 8px;
+  background: linear-gradient(180deg, #dde5e8 0%, #9fb0b6 58%, #6d8086 100%);
+  border: 1.5px solid #4d5f66;
+  box-shadow: 0 10px 18px rgba(0, 0, 0, 0.36), inset 0 2px 0 rgba(255, 255, 255, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.steel-tray-label {
+  position: relative;
+  z-index: 2;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #133a2b;
+  color: #d9f5b5;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+.steel-tray-handle {
+  position: absolute;
+  top: 7px;
+  width: 9px;
+  height: 8px;
+  border: 2.5px solid #133a2b;
+  border-radius: 4px;
+}
+.steel-tray-handle--l { left: -8px; border-right: 0; }
+.steel-tray-handle--r { right: -8px; border-left: 0; }
+
+.steel-tray-lid {
+  position: absolute;
+  left: 3px;
+  top: 4px;
+  width: 86px;
+  height: 15px;
+  border-radius: 10px 10px 3px 3px;
+  background: linear-gradient(180deg, rgba(242, 252, 245, 0.96), rgba(188, 212, 200, 0.92));
+  border: 1.5px solid #536970;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.85);
+  transform-origin: left center;
+  transition: transform 620ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+.steel-tray-lid-handle {
+  margin-top: -5px;
+  width: 24px;
+  height: 5px;
+  border-radius: 3px;
+  background: #133a2b;
+}
+.steel-tray-3d.is-open .steel-tray-lid {
+  transform: translate3d(-4px, -12px, 0) rotateZ(-22deg);
+}
+
+@media (max-width: 720px) {
+  .hero-scene-shell {
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+  .hero-scene-canvas-host {
+    aspect-ratio: 16 / 10.5;
+    min-height: 205px;
+    max-height: 240px;
+  }
+  .story-theater--s4 .story-viewport {
+    margin-bottom: 34px;
+  }
+  .hero-beat-pill {
+    font-size: 0.58rem;
+    padding: 4px 3px;
+  }
+  .hero-beat-pill span {
+    display: none;
+  }
+  .story-bin-divert {
+    left: 24%;
+    bottom: 54px;
+    transform: scale(0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-route-svg.is-drawn .story-route-chase,
+  .steel-tray-3d.is-burst,
+  .fallback-tray {
+    animation: none !important;
+  }
+}

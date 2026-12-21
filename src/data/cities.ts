@@ -14,6 +14,11 @@ export interface CityStoryRoute {
   sampleCode: string;
   sampleMeal: string;
   sampleServings: number;
+  sampleWeightKg: number;
+  sourceType: string;
+  foodTypeLabel: string;
+  containerLabel: string;
+  pickupWindowLabel: string;
   distanceNote: string;
   landmarkStyle: 'bengaluru' | 'delhi' | 'mumbai';
 }
@@ -66,15 +71,20 @@ export const CITY_LIST: CityConfig[] = [
       { label: 'HSR Layout — Sector 2', location: { lat: 12.9121, lng: 77.6446 } },
     ],
     storyRoute: {
-      fromLabel: 'Green Oven Bakery',
-      fromArea: 'Indiranagar · 12th Main',
+      fromLabel: 'TechFest Hospitality & Canteen',
+      fromArea: 'North Campus · Student Union',
       toLabel: 'Community Plate NGO',
       toArea: 'Koramangala · 4th Block',
-      corridorNote: 'Illustrative Bengaluru neighbourhood route (sample only)',
-      sampleCode: 'FB-102',
-      sampleMeal: 'Warm Sourdough Loaves & Croissants',
-      sampleServings: 38,
-      distanceNote: 'Est. ~4.5 km East–South Bengaluru',
+      corridorNote: 'Illustrative Bengaluru surplus rescue route (sample data only)',
+      sampleCode: 'FB-101',
+      sampleMeal: 'Veg Biryani & Raita — Covered Trays',
+      sampleServings: 60,
+      sampleWeightKg: 24.5,
+      sourceType: 'College event canteen',
+      foodTypeLabel: 'Vegetarian · Hot prepared',
+      containerLabel: '3 covered steel catering trays',
+      pickupWindowLabel: 'Pickup window: ~3h left (demo)',
+      distanceNote: 'Est. ~6.9 km North Campus–Koramangala',
       landmarkStyle: 'bengaluru',
     },
   },
@@ -108,10 +118,15 @@ export const CITY_LIST: CityConfig[] = [
       fromArea: 'Kamla Nagar · North Campus',
       toLabel: 'Yamuna Table NGO',
       toArea: 'South Extension · Part II',
-      corridorNote: 'Illustrative Delhi campus-to-city route (sample only)',
+      corridorNote: 'Illustrative Delhi surplus rescue route (sample data only)',
       sampleCode: 'DL-106',
-      sampleMeal: 'Tomato Vegetable Soup & Soft Buns',
+      sampleMeal: 'Tomato-Lentil Soup — Insulated Urns',
       sampleServings: 30,
+      sampleWeightKg: 12.6,
+      sourceType: 'College event kitchen',
+      foodTypeLabel: 'Vegetarian · Hot holding',
+      containerLabel: '2 reusable insulated steel urns',
+      pickupWindowLabel: 'Pickup window: ~2.5h left (demo)',
       distanceNote: 'Est. ~12.6 km North–South corridor',
       landmarkStyle: 'delhi',
     },
@@ -146,10 +161,15 @@ export const CITY_LIST: CityConfig[] = [
       fromArea: 'Powai · Campus Lakeside',
       toLabel: 'Harbourline Meal Trust',
       toArea: 'Dadar West · Shivaji Park',
-      corridorNote: 'Illustrative Mumbai lakeside-to-seafront route (sample only)',
+      corridorNote: 'Illustrative Mumbai surplus rescue route (sample data only)',
       sampleCode: 'MB-106',
-      sampleMeal: 'Sweet Corn Soup & Dinner Rolls',
+      sampleMeal: 'Sweet Corn Soup — Insulated Urns',
       sampleServings: 34,
+      sampleWeightKg: 13.8,
+      sourceType: 'College event canteen',
+      foodTypeLabel: 'Vegetarian · Hot holding',
+      containerLabel: '2 sealed steel urns + roll tray',
+      pickupWindowLabel: 'Pickup window: ~2.5h left (demo)',
       distanceNote: 'Est. ~12.3 km Powai–Dadar corridor',
       landmarkStyle: 'mumbai',
     },

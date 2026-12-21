@@ -87,10 +87,10 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
             <h1 className="hero-title">Good food deserves another destination.</h1>
             <p className="hero-desc">
-              FoodBridge helps colleges, canteens, and events share extra food
-              with nearby NGOs before it goes to waste. Donors post pickup
-              details, NGOs claim suitable meals, and the app records the
-              handoff.
+              FoodBridge helps cafés, restaurants, college canteens, and event
+              organisers donate safe surplus food to nearby NGOs, shelters, and
+              community kitchens. This is a food rescue coordination platform —
+              not a tiffin, food-ordering, or delivery service.
             </p>
 
             {/* Clear "Try the demo" path with two choices */}
@@ -107,7 +107,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     I’m a donor <IconArrowRight size={17} />
                   </span>
                   <span className="role-choice-sub">
-                    Post extra food with pickup area and deadline
+                    Record extra trays with portions, allergens &amp; pickup deadline
                   </span>
                 </button>
 
@@ -118,10 +118,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                   onClick={() => onNavigate({ name: 'find' })}
                 >
                   <span className="role-choice-title">
-                    I’m an NGO <IconArrowRight size={17} />
+                    I’m an NGO / kitchen <IconArrowRight size={17} />
                   </span>
                   <span className="role-choice-sub">
-                    Browse sample meals, see matches, and claim one
+                    Browse surplus food, see match fit &amp; arrange collection
                   </span>
                 </button>
               </div>
@@ -136,7 +136,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 >
                   <IconKey size={15} />
                   <span>
-                    Try demo handoff code on <strong>{pendingOtpListing.code}</strong> →
+                    Try demo pickup code on <strong>{pendingOtpListing.code}</strong> →
                   </span>
                 </button>
               )}
@@ -146,13 +146,13 @@ export const HomePage: React.FC<HomePageProps> = ({
                 onClick={() => onNavigate({ name: 'auth' })}
               >
                 <IconUsers size={15} />
-                Open role dashboards
+                Open role &amp; admin views
               </button>
             </div>
 
             <p className="hero-trust-note">
               <IconShield size={15} />
-              FoodBridge does not inspect or certify food safety. Donors handle food-safety checks.
+              FoodBridge does not inspect, certify, or guarantee food safety. Donors follow local rules.
             </p>
           </div>
 
@@ -177,10 +177,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <IconBox size={24} />
               </div>
               <div className="step-num">STEP 1</div>
-              <h2 className="step-title">Donor posts food</h2>
+              <h2 className="step-title">Donor records surplus</h2>
               <p className="step-desc">
-                Add food name, category, servings, pickup area, deadline, and
-                contact details. Phone numbers stay hidden until claimed.
+                Log bulk catering trays or extra event food with servings,
+                veg/non-veg type, allergens, pickup window, and neighbourhood.
+                Contacts stay hidden until claimed.
               </p>
             </article>
 
@@ -189,10 +190,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <IconSearch size={24} />
               </div>
               <div className="step-num">STEP 2</div>
-              <h2 className="step-title">NGO finds &amp; claims it</h2>
+              <h2 className="step-title">NGO matches &amp; claims</h2>
               <p className="step-desc">
-                NGOs browse nearby listings, read plain-language reasons a meal
-                fits, and claim it to unlock pickup contact details.
+                Nearby shelters and community kitchens compare distance, diet,
+                capacity, and deadline — then claim suitable surplus to unlock
+                pickup details.
               </p>
             </article>
 
@@ -201,10 +203,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <IconRoute size={24} />
               </div>
               <div className="step-num">STEP 3</div>
-              <h2 className="step-title">Handoff status updates</h2>
+              <h2 className="step-title">Collected &amp; logged</h2>
               <p className="step-desc">
-                Confirm the simulated pickup using a demo code (no real SMS
-                sent). Listing status and sample impact counters update live.
+                Confirm the simulated handoff with a demo pickup code (no real
+                SMS sent). Listing status and demo food-waste estimates update
+                immediately.
               </p>
             </article>
           </div>
@@ -220,7 +223,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div className="container">
           <div className="impact-strip">
             <div className="impact-strip-top">
-              <span className="impact-strip-label">Demo impact snapshot · {cityConfig.label}</span>
+              <span className="impact-strip-label">Demo rescue snapshot · {cityConfig.label}</span>
               <span className="impact-demo-tag">
                 Demo estimates from {cityConfig.label} sample data — updates when you claim
               </span>
@@ -228,8 +231,8 @@ export const HomePage: React.FC<HomePageProps> = ({
             <div className="impact-metrics-grid impact-metrics-grid--4">
               <div className="impact-metric">
                 <div className="impact-metric-value">{mealsRescued}</div>
-                <div className="impact-metric-label">Meals claimed (demo)</div>
-                <div className="impact-metric-note">Est. servings from {cityConfig.label} listings</div>
+                <div className="impact-metric-label">Servings rescued (est.)</div>
+                <div className="impact-metric-note">Demo portions redirected in {cityConfig.label}</div>
               </div>
               <div className="impact-metric">
                 <div className="impact-metric-value">{donationsShared}</div>
@@ -238,13 +241,13 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
               <div className="impact-metric">
                 <div className="impact-metric-value">{handoffsConfirmed}</div>
-                <div className="impact-metric-label">Demo handoffs confirmed</div>
-                <div className="impact-metric-note">{stats.totalOtpPending} waiting for pickup</div>
+                <div className="impact-metric-label">Collected (demo)</div>
+                <div className="impact-metric-note">{stats.totalOtpPending} scheduled / awaiting pickup</div>
               </div>
               <div className="impact-metric">
                 <div className="impact-metric-value">{sampleOrgs}</div>
                 <div className="impact-metric-label">Sample organizations</div>
-                <div className="impact-metric-note">{stats.activeDonors} donors · {stats.activeNgos} NGOs</div>
+                <div className="impact-metric-note">{stats.activeDonors} donors · {stats.activeNgos} NGOs (demo)</div>
               </div>
             </div>
           </div>

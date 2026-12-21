@@ -48,7 +48,10 @@ export const RouteOptimizerPage: React.FC<RouteOptimizerPageProps> = ({
     () =>
       donations.filter((d) => {
         const st = getEffectiveStatus(d);
-        return st === 'available' || (st === 'claimed' && !d.claim?.otpVerified);
+        return (
+          st === 'available' ||
+          ((st === 'claimed' || st === 'pickup_scheduled') && !d.claim?.otpVerified)
+        );
       }),
     [donations]
   );

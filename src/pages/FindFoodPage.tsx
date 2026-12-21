@@ -68,13 +68,14 @@ export const FindFoodPage: React.FC<FindFoodPageProps> = ({
     <div className="page-transition">
       <section className="page-header">
         <div className="container">
-          <span className="section-kicker">Step 2 of demo · NGO · {cityConfig.label}</span>
-          <h1>Find available food in {cityConfig.label}</h1>
+          <span className="section-kicker">Step 2 of demo · NGO / Community kitchen · {cityConfig.label}</span>
+          <h1>Find surplus food in {cityConfig.label}</h1>
           <p>
-            Browse sample demo donations across {cityConfig.label} neighbourhoods
-            and open any card to see why it fits a nearby sample NGO. Donor
-            contact details stay hidden until claimed, and changing cities
-            switches sample data only (not a live delivery network).
+            Browse sample surplus prepared food shared by {cityConfig.label}{' '}
+            cafés, canteens, restaurants, and event organisers. Open any listing
+            to check allergens, storage, and why it fits nearby sample NGOs.
+            Donor contacts stay private until claimed, and switching cities
+            changes sample data only (not a live pickup or ordering service).
           </p>
         </div>
       </section>
@@ -89,12 +90,12 @@ export const FindFoodPage: React.FC<FindFoodPageProps> = ({
             <span style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 'var(--text-sm)' }}>
               <IconMapPin size={16} />
               <span>
-                <strong>No open sample donations in {cityConfig.label} right now.</strong> All current items in {cityConfig.label} have been claimed or passed their deadline.
+                <strong>No open sample surplus listings in {cityConfig.label} right now.</strong> All current items in {cityConfig.label} have been claimed, collected, or passed their pickup window.
               </span>
             </span>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button type="button" className="btn btn--primary btn--sm" onClick={() => onNavigate({ name: 'donate' })}>
-                Donate food
+                Donate surplus
               </button>
               <button type="button" className="btn btn--secondary btn--sm" onClick={onOpenReset}>
                 <IconRefresh size={13} /> Reset {cityConfig.label}
@@ -112,7 +113,7 @@ export const FindFoodPage: React.FC<FindFoodPageProps> = ({
                 id="find-search"
                 type="search"
                 className="field-input"
-                placeholder={`Search food name, ${cityConfig.label} area, or donor...`}
+                placeholder={`Search food type, ${cityConfig.label} area, or donor...`}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -121,9 +122,10 @@ export const FindFoodPage: React.FC<FindFoodPageProps> = ({
               <option value="all">All statuses ({donations.length})</option>
               <option value="urgent">Pickup soon ({urgentCount})</option>
               <option value="available">Available ({openTotal})</option>
-              <option value="claimed">Claimed / awaiting pickup</option>
-              <option value="completed">Completed</option>
-              <option value="expired">Past deadline (closed)</option>
+              <option value="claimed">Claimed</option>
+              <option value="pickup_scheduled">Pickup scheduled</option>
+              <option value="collected">Collected</option>
+              <option value="expired">Expired</option>
             </select>
             <button type="button" className="btn btn--secondary btn--sm" onClick={() => onNavigate({ name: 'routes' })}>
               Plan shorter pickup order →

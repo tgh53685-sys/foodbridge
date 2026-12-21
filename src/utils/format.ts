@@ -42,17 +42,38 @@ export const CATEGORY_LIST: CategoryMeta[] = [
 ];
 
 export const VERIFICATION_META: Record<VerificationStatus, { label: string; className: string }> = {
-  verified: { label: 'Verified', className: 'vbadge--verified' },
-  pending: { label: 'Pending review', className: 'vbadge--pending' },
-  unverified: { label: 'Unverified', className: 'vbadge--unverified' },
-  rejected: { label: 'Rejected', className: 'vbadge--rejected' },
+  verified: { label: 'Demo verified', className: 'vbadge--verified' },
+  pending: { label: 'Demo pending', className: 'vbadge--pending' },
+  unverified: { label: 'Unverified (demo)', className: 'vbadge--unverified' },
+  rejected: { label: 'Rejected (demo)', className: 'vbadge--rejected' },
+};
+
+export const STATUS_META: Record<DonationStatus, { label: string; badgeClass: string }> = {
+  available: { label: 'Available', badgeClass: 'badge--available' },
+  claimed: { label: 'Claimed', badgeClass: 'badge--otp-pending' },
+  pickup_scheduled: { label: 'Pickup scheduled', badgeClass: 'badge--scheduled' },
+  collected: { label: 'Collected', badgeClass: 'badge--verified' },
+  expired: { label: 'Expired', badgeClass: 'badge--expired' },
 };
 
 export function getEffectiveStatus(donation: Donation, now = Date.now()): DonationStatus {
-  if (donation.lifecycleStatus === 'completed' || donation.lifecycleStatus === 'delivered') {
-    return 'completed';
+  if (
+    donation.lifecycleStatus === 'completed' ||
+    donation.lifecycleStatus === 'delivered' ||
+    donation.lifecycleStatus === 'picked_up' ||
+    donation.claim?.otpVerified
+  ) {
+    return 'collected';
   }
-  if (donation.status === 'claimed') return 'claimed';
+  if (donation.status === 'claimed') {
+    if (
+      donation.lifecycleStatus === 'pickup_assigned' ||
+      Boolean(donation.claim?.scheduledPickupAt)
+    ) {
+      return 'pickup_scheduled';
+    }
+    return 'claimed';
+  }
   if (isPastDeadline(donation, now)) return 'expired';
   return 'available';
 }
@@ -115,25 +136,35 @@ export function toLocalDateTimeInput(offsetMs = 0): string {
 export function computeImpactStats(donations: Donation[], users: UserProfile[] = []) {
   const now = Date.now();
   const totalPosted = donations.length;
+  const statusOf = (d: Donation) => getEffectiveStatus(d, now);
+
+  const availableList = donations.filter((d) => statusOf(d) === 'available');
+  const claimedOnlyList = donations.filter((d) => statusOf(d) === 'claimed');
+  const pickupScheduledList = donations.filter((d) => statusOf(d) === 'pickup_scheduled');
+  const collectedList = donations.filter((d) => statusOf(d) === 'collected');
+  const expiredList = donations.filter((d) => statusOf(d) === 'expired');
+
   const claimedList = donations.filter((d) => d.status === 'claimed');
-  const completedList = donations.filter(
-    (d) => d.lifecycleStatus === 'completed' || d.lifecycleStatus === 'delivered'
-  );
   const verifiedList = claimedList.filter((d) => d.claim?.otpVerified);
   const otpPendingList = claimedList.filter((d) => !d.claim?.otpVerified);
-  const availableList = donations.filter((d) => getEffectiveStatus(d, now) === 'available');
-  const expiredList = donations.filter((d) => getEffectiveStatus(d, now) === 'expired');
 
   const totalClaimed = claimedList.length;
-  const totalCompleted = completedList.length;
+  const totalClaimedOnly = claimedOnlyList.length;
+  const totalPickupScheduled = pickupScheduledList.length;
+  const totalCollected = collectedList.length;
+  const totalCompleted = totalCollected;
   const totalVerified = verifiedList.length;
   const totalOtpPending = otpPendingList.length;
+
   const servingsRescued = claimedList.reduce((sum, d) => sum + d.servings, 0);
+  const servingsCollected = collectedList.reduce((sum, d) => sum + d.servings, 0);
   const servingsAvailable = availableList.reduce((sum, d) => sum + d.servings, 0);
   const totalServingsPosted = donations.reduce((sum, d) => sum + d.servings, 0);
   const totalKgRedistributed =
     Math.round(claimedList.reduce((sum, d) => sum + (d.weightKg || d.servings * 0.42), 0) * 10) / 10;
-  // Rough EPA/FAO-inspired environmental conversion factors (clearly labeled as estimates)
+  const foodWasteAvoidedKg = totalKgRedistributed;
+
+  // Kept only for optional secondary textbook context (never presented as audited carbon credits)
   const co2PreventedKg = Math.round(totalKgRedistributed * 2.5 * 10) / 10;
   const waterSavedLiters = Math.round(totalKgRedistributed * 1000);
 
@@ -154,22 +185,23 @@ export function computeImpactStats(donations: Donation[], users: UserProfile[] =
     const catDonations = donations.filter((d) => d.category === meta.value);
     const rescued = catDonations.filter((d) => d.status === 'claimed').reduce((s, d) => s + d.servings, 0);
     const available = catDonations
-      .filter((d) => getEffectiveStatus(d, now) === 'available')
+      .filter((d) => statusOf(d) === 'available')
       .reduce((s, d) => s + d.servings, 0);
     return { ...meta, count: catDonations.length, rescued, available, total: rescued + available };
   });
 
-  // Breakdown grouped truthfully by actual creation/claim timestamps
-  const todayKg = totalKgRedistributed;
   const periodSeries = [
-    { label: 'Today (live DB)', kg: todayKg, meals: servingsRescued },
-    { label: 'Open pipeline', kg: Math.round(availableList.reduce((s, d) => s + (d.weightKg || 10), 0) * 10) / 10, meals: servingsAvailable },
-    { label: 'Completed', kg: Math.round(completedList.reduce((s, d) => s + (d.weightKg || 10), 0) * 10) / 10, meals: completedList.reduce((s, d) => s + d.servings, 0) },
+    { label: 'Available (awaiting NGO)', kg: Math.round(availableList.reduce((s, d) => s + (d.weightKg || 10), 0) * 10) / 10, meals: servingsAvailable },
+    { label: 'Claimed / pickup scheduled', kg: Math.round([...claimedOnlyList, ...pickupScheduledList].reduce((s, d) => s + (d.weightKg || 10), 0) * 10) / 10, meals: [...claimedOnlyList, ...pickupScheduledList].reduce((s, d) => s + d.servings, 0) },
+    { label: 'Collected (demo handoff)', kg: Math.round(collectedList.reduce((s, d) => s + (d.weightKg || 10), 0) * 10) / 10, meals: servingsCollected },
   ];
 
   return {
     totalPosted,
     totalClaimed,
+    totalClaimedOnly,
+    totalPickupScheduled,
+    totalCollected,
     totalCompleted,
     totalVerified,
     totalOtpPending,
@@ -177,9 +209,11 @@ export function computeImpactStats(donations: Donation[], users: UserProfile[] =
     totalExpired: expiredList.length,
     urgentCount: availableList.filter((d) => isUrgentPriority(d, now)).length,
     servingsRescued,
+    servingsCollected,
     servingsAvailable,
     totalServingsPosted,
     totalKgRedistributed,
+    foodWasteAvoidedKg,
     estimatedKgRescued: totalKgRedistributed,
     co2PreventedKg,
     waterSavedLiters,

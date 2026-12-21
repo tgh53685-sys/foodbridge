@@ -115,7 +115,8 @@ export const DonationDetailPage: React.FC<DonationDetailPageProps> = ({
     currentUser?.role === 'admin' ||
     (currentUser && currentUser.id === donation.donorId) ||
     status === 'claimed' ||
-    status === 'completed';
+    status === 'pickup_scheduled' ||
+    status === 'collected';
 
   const handleCopySummary = async () => {
     const otpLine = donation.claim
@@ -300,24 +301,24 @@ export const DonationDetailPage: React.FC<DonationDetailPageProps> = ({
               <div className="donation-media-scrim" aria-hidden="true" />
               <div className="donation-media-badges">
                 {status === 'available' && urgent && (
-                  <span className="badge badge--urgent"><span className="badge-dot" />Urgent priority</span>
+                  <span className="badge badge--urgent"><span className="badge-dot" />Pickup soon</span>
                 )}
                 {status === 'available' && !urgent && (
                   <span className="badge badge--available"><span className="badge-dot" />Available</span>
                 )}
-                {status === 'completed' && (
-                  <span className="badge badge--verified"><span className="badge-dot" />Completed</span>
-                )}
-                {status === 'claimed' && !isOtpVerified && (
+                {status === 'claimed' && (
                   <span className="badge badge--otp-pending"><span className="badge-dot" />Claimed · awaiting code</span>
                 )}
-                {status === 'claimed' && isOtpVerified && (
-                  <span className="badge badge--verified"><span className="badge-dot" />Picked up (demo)</span>
+                {status === 'pickup_scheduled' && (
+                  <span className="badge badge--scheduled"><span className="badge-dot" />Pickup scheduled</span>
+                )}
+                {status === 'collected' && (
+                  <span className="badge badge--verified"><span className="badge-dot" />Collected (demo)</span>
                 )}
                 {status === 'expired' && (
-                  <span className="badge badge--expired">Past deadline — blocked</span>
+                  <span className="badge badge--expired">Expired — blocked</span>
                 )}
-                <span className="badge badge--code">Sample · {donation.code}</span>
+                <span className="badge badge--code">{donation.isDemo ? `Sample · ${donation.code}` : donation.code}</span>
               </div>
             </div>
 
@@ -337,7 +338,7 @@ export const DonationDetailPage: React.FC<DonationDetailPageProps> = ({
               <p style={{ color: 'var(--ink-secondary)', lineHeight: 1.65 }}>{donation.description}</p>
 
               <div className="detail-facts">
-                <div className="fact-item"><span className="fact-label">Quantity</span><span className="fact-value">{donation.servings} meals · {donation.weightKg} kg (est.)</span></div>
+                <div className="fact-item"><span className="fact-label">Quantity</span><span className="fact-value">{donation.servings} surplus portions · {donation.weightKg} kg (est.)</span></div>
                 <div className="fact-item"><span className="fact-label">Storage guidance</span><span className="fact-value">{STORAGE_META[donation.storageReq]?.label}</span></div>
                 <div className="fact-item"><span className="fact-label">Prepared at</span><span className="fact-value">{formatDateTime(donation.preparedAt)}</span></div>
                 <div className="fact-item"><span className="fact-label">Pickup deadline</span><span className="fact-value">{formatDateTime(donation.deadline)} ({formatTimeRemaining(donation.deadline)})</span></div>

@@ -1,9 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { CityId } from '../types';
 import { getCityConfig } from '../data/cities';
 import { useReducedMotion } from '../hooks/useReducedMotion';
-import { IconMapPin, IconPlay } from './Icons';
+import { IconMapPin, IconPlay, IconRefresh } from './Icons';
+
+type BeatIndex = 1 | 2 | 3 | 4 | 5;
+type HotspotKey = 'donor' | 'window' | 'recipient' | 'impact' | null;
 
 interface FoodBridgeScene3DProps {
   selectedCity: CityId;
@@ -11,12 +14,22 @@ interface FoodBridgeScene3DProps {
   launchButtonRef?: React.RefObject<HTMLButtonElement | null>;
 }
 
+const BEAT_SHORT: Record<BeatIndex, string> = {
+  1: 'Closing',
+  2: 'Listed',
+  3: 'Matched',
+  4: 'Collected',
+  5: 'Rescued',
+};
+
 /**
- * Interactive, lightweight Three.js 3D diorama showing surplus food moving
- * from a donor cafe/canteen along a glowing lime route bridge toward a
- * community shelter hub. Adds pointer-based 3D perspective tilt + specular
- * sheen on desktop, tap-friendly launching on mobile, and opens the
- * full-screen 4-stage FoodBridge Story overlay on click.
+ * First-viewport interactive Three.js 3D Food-Rescue Diorama.
+ * Visible immediately on homepage load (no click required to see the story):
+ * - Donor kitchen/canteen counter with covered stainless bulk catering trays
+ * - Subtle closed waste bin with a green redirect arc lifting away from waste
+ * - Reusable covered steel catering tray traveling along the glowing rescue route
+ * - Community kitchen/shelter hub with a welcoming dining table pad
+ * Zero floating vegetables, zero tiffin boxes, zero food-delivery parcel imagery.
  */
 export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
   selectedCity,
@@ -24,19 +37,33 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
   launchButtonRef,
 }) => {
   const cityConfig = getCityConfig(selectedCity);
+  const route = cityConfig.storyRoute;
   const shellRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const reducedMotion = useReducedMotion();
+
   const [webglFailed, setWebglFailed] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [canHover, setCanHover] = useState(false);
   const [tiltStyle, setTiltStyle] = useState<React.CSSProperties>({});
+  const [activeBeat, setActiveBeat] = useState<BeatIndex>(1);
+  const [paused, setPaused] = useState(false);
+  const [hotspot, setHotspot] = useState<HotspotKey>(null);
 
-  // Keep latest callback ref for canvas click detection without rebuilding WebGL
   const onLaunchRef = useRef(onLaunchStory);
   useEffect(() => {
     onLaunchRef.current = onLaunchStory;
   }, [onLaunchStory]);
+
+  const activeBeatRef = useRef<BeatIndex>(1);
+  useEffect(() => {
+    activeBeatRef.current = activeBeat;
+  }, [activeBeat]);
+
+  const hoveredRef = useRef(false);
+  useEffect(() => {
+    hoveredRef.current = hovered;
+  }, [hovered]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -47,10 +74,57 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
     return () => mq.removeEventListener?.('change', sync);
   }, []);
 
-  const hoveredRef = useRef(false);
+  // Gentle live 5-beat loop directly on the homepage (paused on hover, hotspot, or reduced-motion)
   useEffect(() => {
-    hoveredRef.current = hovered;
-  }, [hovered]);
+    if (reducedMotion || paused || hovered || hotspot) return;
+    const timer = window.setInterval(() => {
+      setActiveBeat((b) => (b >= 5 ? 1 : ((b + 1) as BeatIndex)));
+    }, 3600);
+    return () => window.clearInterval(timer);
+  }, [reducedMotion, paused, hovered, hotspot]);
+
+  const beatCopy = useMemo(() => {
+    switch (activeBeat) {
+      case 1:
+        return `${route.sourceType} has safe surplus food near closing time.`;
+      case 2:
+        return `Recorded: ${route.sampleServings} portions · ${route.foodTypeLabel} · ${route.fromArea}.`;
+      case 3:
+        return `Matched with ${route.toLabel} (${route.toArea}) — demo sample.`;
+      case 4:
+        return `Reusable trays collected during the pickup window (illustrative).`;
+      case 5:
+        return `Impact counter: +${route.sampleServings} portions (~${route.sampleWeightKg} kg) rescued (demo).`;
+    }
+  }, [activeBeat, route]);
+
+  const hotspotDetail = useMemo(() => {
+    if (hotspot === 'donor') {
+      return {
+        title: `Donor · ${route.sourceType}`,
+        body: `${route.fromLabel} (${route.fromArea}) · ${route.containerLabel}`,
+      };
+    }
+    if (hotspot === 'window') {
+      return {
+        title: `Listing · ${route.sampleCode} (sample)`,
+        body: `${route.foodTypeLabel} · ${route.pickupWindowLabel}`,
+      };
+    }
+    if (hotspot === 'recipient') {
+      return {
+        title: `Community recipient (sample)`,
+        body: `${route.toLabel} · ${route.toArea} · ${route.distanceNote}`,
+      };
+    }
+    if (hotspot === 'impact') {
+      return {
+        title: `Demo rescue estimate`,
+        body: `${route.sampleServings} surplus portions (~${route.sampleWeightKg} kg) redirected from waste — illustrative only.`,
+      };
+    }
+    return null;
+  }, [hotspot, route]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -69,33 +143,31 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
     }
 
     const width = container.clientWidth || 560;
-    const height = container.clientHeight || 455;
+    const height = container.clientHeight || 420;
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.06;
 
     const canvas = renderer.domElement;
     canvas.className = 'hero-scene-canvas';
     canvas.setAttribute(
       'aria-label',
-      `Interactive 3D illustration for ${cityConfig.label} showing a meal crate traveling from a donor kitchen to a community shelter. Click to open the full-screen story.`
+      `3D food rescue illustration for ${cityConfig.label}: covered catering trays redirected away from waste from a donor kitchen to a community kitchen. Click to expand full-screen story.`
     );
     container.appendChild(canvas);
 
     const scene = new THREE.Scene();
-
     const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
-    camera.position.set(0, 4.9, 10.6);
-    camera.lookAt(0, 0.45, 0);
+    camera.position.set(0, 5.05, 11.9);
+    camera.lookAt(0, 0.22, 0);
 
-    // Warm studio lighting for cream & green hero stage
-    const hemi = new THREE.HemisphereLight(0xfffaf0, 0xc3d9b1, 1.24);
-    scene.add(hemi);
+    // Warm, calm studio lighting
+    scene.add(new THREE.HemisphereLight(0xfffaf0, 0xc3d9b1, 1.24));
 
-    const keyLight = new THREE.DirectionalLight(0xfff3de, 1.6);
+    const keyLight = new THREE.DirectionalLight(0xfff3de, 1.62);
     keyLight.position.set(5.5, 9.5, 6.5);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(1024, 1024);
@@ -109,27 +181,27 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
     keyLight.shadow.bias = -0.0005;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0xaef06c, 0.68);
+    const rimLight = new THREE.DirectionalLight(0xaef06c, 0.62);
     rimLight.position.set(-6, 4.5, -5);
     scene.add(rimLight);
 
     const root = new THREE.Group();
-    root.rotation.y = -0.18;
+    root.rotation.y = -0.14;
     scene.add(root);
 
-    const mat = (color: number, roughness = 0.72, metalness = 0.02) =>
+    const mat = (color: number, roughness = 0.68, metalness = 0.04) =>
       new THREE.MeshStandardMaterial({ color, roughness, metalness });
 
     const creamMat = mat(0xfaf4e8, 0.78);
     const sageBaseMat = mat(0xd8e6c8, 0.85);
-    const soilMat = mat(0xc4b396, 0.9);
+    const earthMat = mat(0xc4b396, 0.9);
     const forestMat = mat(0x133a2b, 0.65);
     const forestLightMat = mat(0x27634f, 0.68);
-    const limeMat = mat(0x88cf42, 0.5);
+    const limeMat = mat(0x88cf42, 0.48);
     const limeGlowMat = new THREE.MeshStandardMaterial({
       color: 0x9de650,
-      emissive: 0x76c92c,
-      emissiveIntensity: 0.45,
+      emissive: 0x6ec028,
+      emissiveIntensity: 0.42,
       roughness: 0.35,
     });
     const limeHaloMat = new THREE.MeshBasicMaterial({
@@ -138,387 +210,307 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
       opacity: 0.2,
     });
     const orangeMat = mat(0xe87a3a, 0.55);
-    const kraftMat = mat(0xd7a872, 0.82);
-    const kraftDarkMat = mat(0xb5834d, 0.84);
+    const steelMat = mat(0xd4dde0, 0.32, 0.62);
+    const steelDarkMat = mat(0x7c8e94, 0.45, 0.52);
+    const binMat = mat(0x526066, 0.78, 0.12);
+    const binLidMat = mat(0x3b464b, 0.75, 0.15);
+    const woodMat = mat(0xba8854, 0.76);
+    const glassLidMat = new THREE.MeshStandardMaterial({
+      color: 0xeef8f2,
+      roughness: 0.22,
+      metalness: 0.15,
+      transparent: true,
+      opacity: 0.78,
+    });
     const warmWindowMat = new THREE.MeshStandardMaterial({
       color: 0xffd27a,
       emissive: 0xffa83c,
-      emissiveIntensity: 0.52,
+      emissiveIntensity: 0.56,
       roughness: 0.35,
     });
-    const tomatoMat = mat(0xdc4c3a, 0.42);
-    const carrotMat = mat(0xee782d, 0.58);
-    const leafMat = mat(0x4ea03c, 0.65);
 
-    // Floating Island Base
+    // Helper: Build a covered stainless bulk catering tray (reusable food-safe container)
+    const buildCateringTray = (scale = 1) => {
+      const tray = new THREE.Group();
+      // Stainless base pan
+      const pan = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.22, 0.62), steelMat);
+      pan.castShadow = true;
+      tray.add(pan);
+      // Lipped flange rim
+      const rim = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.045, 0.7), steelDarkMat);
+      rim.position.y = 0.1;
+      tray.add(rim);
+      // Domed food-safe reusable cover lid
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.12, 0.64), glassLidMat);
+      lid.position.y = 0.18;
+      tray.add(lid);
+      // Lid handle bar
+      const topHandle = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.045, 0.06), forestMat);
+      topHandle.position.y = 0.265;
+      tray.add(topHandle);
+      // Twin side grip handles
+      const sideHGeo = new THREE.BoxGeometry(0.06, 0.05, 0.28);
+      const handleL = new THREE.Mesh(sideHGeo, forestMat);
+      handleL.position.set(-0.51, 0.04, 0);
+      tray.add(handleL);
+      const handleR = handleL.clone();
+      handleR.position.x = 0.51;
+      tray.add(handleR);
+      // Subtle green food-safe seal strip on front edge
+      const seal = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.065, 0.03), limeGlowMat);
+      seal.position.set(0, 0.03, 0.32);
+      tray.add(seal);
+
+      tray.scale.setScalar(scale);
+      return tray;
+    };
+
+    // Floating Diorama Island Base
     const islandTop = new THREE.Mesh(
-      new THREE.CylinderGeometry(4.35, 4.55, 0.48, 48),
+      new THREE.CylinderGeometry(4.45, 4.65, 0.46, 52),
       sageBaseMat
     );
-    islandTop.scale.set(1.22, 1, 0.68);
-    islandTop.position.y = -0.25;
+    islandTop.scale.set(1.24, 1, 0.68);
+    islandTop.position.y = -0.24;
     islandTop.receiveShadow = true;
     root.add(islandTop);
 
     const islandRim = new THREE.Mesh(
-      new THREE.CylinderGeometry(4.42, 3.65, 0.52, 48),
-      soilMat
+      new THREE.CylinderGeometry(4.52, 3.72, 0.5, 52),
+      earthMat
     );
-    islandRim.scale.set(1.22, 1, 0.68);
-    islandRim.position.y = -0.72;
+    islandRim.scale.set(1.24, 1, 0.68);
+    islandRim.position.y = -0.7;
     root.add(islandRim);
 
     const pathCurve = new THREE.QuadraticBezierCurve3(
-      new THREE.Vector3(-2.6, 0.04, 0.35),
-      new THREE.Vector3(0, 0.04, -0.55),
-      new THREE.Vector3(2.6, 0.04, 0.35)
+      new THREE.Vector3(-2.6, 0.04, 0.32),
+      new THREE.Vector3(0, 0.04, -0.52),
+      new THREE.Vector3(2.6, 0.04, 0.32)
     );
     const groundPath = new THREE.Mesh(
-      new THREE.TubeGeometry(pathCurve, 32, 0.28, 8, false),
+      new THREE.TubeGeometry(pathCurve, 32, 0.27, 8, false),
       creamMat
     );
-    groundPath.scale.y = 0.16;
+    groundPath.scale.y = 0.14;
     groundPath.receiveShadow = true;
     root.add(groundPath);
 
-    // Left Hub: Donor Kitchen
+    // Subtle Left Hub: Donor Canteen / Café Kitchen + Buffet Pass Counter
     const donorGroup = new THREE.Group();
-    donorGroup.position.set(-2.75, 0, 0.15);
+    donorGroup.position.set(-2.78, 0, 0.08);
     root.add(donorGroup);
 
-    const donorPad = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.18, 1.24, 0.14, 28),
-      creamMat
-    );
+    const donorPad = new THREE.Mesh(new THREE.CylinderGeometry(1.26, 1.32, 0.14, 32), creamMat);
     donorPad.position.y = 0.07;
     donorPad.receiveShadow = true;
     donorGroup.add(donorPad);
 
-    const donorBody = new THREE.Mesh(
-      new THREE.BoxGeometry(1.42, 1.08, 1.18),
-      creamMat
-    );
-    donorBody.position.y = 0.68;
+    const donorBody = new THREE.Mesh(new THREE.BoxGeometry(1.52, 1.1, 1.2), creamMat);
+    donorBody.position.y = 0.69;
     donorBody.castShadow = true;
     donorBody.receiveShadow = true;
     donorGroup.add(donorBody);
 
-    const donorRoof = new THREE.Mesh(
-      new THREE.BoxGeometry(1.62, 0.24, 1.38),
-      forestMat
-    );
-    donorRoof.position.y = 1.32;
+    const donorRoof = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.22, 1.4), forestMat);
+    donorRoof.position.y = 1.33;
     donorRoof.castShadow = true;
     donorGroup.add(donorRoof);
 
+    // Striped awning
     for (let i = 0; i < 5; i++) {
       const stripe = new THREE.Mesh(
-        new THREE.BoxGeometry(0.24, 0.09, 0.42),
+        new THREE.BoxGeometry(0.25, 0.085, 0.42),
         i % 2 === 0 ? forestLightMat : creamMat
       );
-      stripe.position.set(-0.48 + i * 0.24, 0.94, 0.72);
+      stripe.position.set(-0.5 + i * 0.25, 0.96, 0.72);
       stripe.rotation.x = 0.45;
       stripe.castShadow = true;
       donorGroup.add(stripe);
     }
 
-    const dWinL = new THREE.Mesh(
-      new THREE.BoxGeometry(0.36, 0.34, 0.06),
-      warmWindowMat
-    );
-    dWinL.position.set(-0.32, 0.58, 0.59);
-    donorGroup.add(dWinL);
+    const dWin = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.36, 0.06), warmWindowMat);
+    dWin.position.set(-0.28, 0.62, 0.61);
+    donorGroup.add(dWin);
 
-    const dDoor = new THREE.Mesh(
-      new THREE.BoxGeometry(0.32, 0.5, 0.06),
-      kraftDarkMat
-    );
-    dDoor.position.set(0.28, 0.39, 0.59);
+    const dDoor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.5, 0.06), woodMat);
+    dDoor.position.set(0.36, 0.39, 0.61);
     donorGroup.add(dDoor);
 
-    const sideCrate = new THREE.Mesh(
-      new THREE.BoxGeometry(0.36, 0.28, 0.34),
-      kraftMat
-    );
-    sideCrate.position.set(0.86, 0.28, 0.32);
-    sideCrate.rotation.y = 0.3;
-    sideCrate.castShadow = true;
-    donorGroup.add(sideCrate);
+    // Stainless Buffet Pass Counter holding 2 covered bulk catering trays
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.34, 0.5), steelDarkMat);
+    counter.position.set(0.18, 0.28, 0.96);
+    counter.castShadow = true;
+    donorGroup.add(counter);
 
-    // Right Hub: Community Shelter / NGO
+    const counterTray1 = buildCateringTray(0.5);
+    counterTray1.position.set(-0.08, 0.53, 0.96);
+    donorGroup.add(counterTray1);
+
+    const counterTray2 = buildCateringTray(0.5);
+    counterTray2.position.set(0.46, 0.53, 0.96);
+    donorGroup.add(counterTray2);
+
+    // Clean Closed Waste Bin (subtle, bypassed!) + Green Redirect Arc away from bin
+    const binGroup = new THREE.Group();
+    binGroup.position.set(-1.32, 0.08, 1.05);
+    const binBody = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 0.48, 18), binMat);
+    binBody.position.y = 0.24;
+    binBody.castShadow = true;
+    binGroup.add(binBody);
+    const binLid = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.06, 18), binLidMat);
+    binLid.position.y = 0.5;
+    binGroup.add(binLid);
+    root.add(binGroup);
+
+    // Subtle green redirect arc curving UP & AWAY from the waste bin toward the rescue bridge
+    const divertCurve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(-1.3, 0.68, 1.05),
+      new THREE.Vector3(-1.85, 1.55, 0.72),
+      new THREE.Vector3(-2.15, 1.38, 0.24)
+    );
+    const divertTube = new THREE.Mesh(
+      new THREE.TubeGeometry(divertCurve, 22, 0.032, 8, false),
+      limeGlowMat
+    );
+    root.add(divertTube);
+
+    // Right Hub: Community Kitchen / Shelter + Community Dining Table
     const ngoGroup = new THREE.Group();
-    ngoGroup.position.set(2.75, 0, 0.15);
+    ngoGroup.position.set(2.78, 0, 0.08);
     root.add(ngoGroup);
 
-    const ngoPad = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.18, 1.24, 0.14, 28),
-      creamMat
-    );
+    const ngoPad = new THREE.Mesh(new THREE.CylinderGeometry(1.26, 1.32, 0.14, 32), creamMat);
     ngoPad.position.y = 0.07;
     ngoPad.receiveShadow = true;
     ngoGroup.add(ngoPad);
 
-    const ngoBody = new THREE.Mesh(
-      new THREE.BoxGeometry(1.48, 1.12, 1.22),
-      forestMat
-    );
+    const ngoBody = new THREE.Mesh(new THREE.BoxGeometry(1.56, 1.12, 1.24), forestMat);
     ngoBody.position.y = 0.7;
     ngoBody.castShadow = true;
     ngoBody.receiveShadow = true;
     ngoGroup.add(ngoBody);
 
-    const ngoRoof = new THREE.Mesh(
-      new THREE.ConeGeometry(1.22, 0.78, 4),
-      orangeMat
-    );
-    ngoRoof.position.y = 1.62;
+    const ngoRoof = new THREE.Mesh(new THREE.ConeGeometry(1.28, 0.82, 4), orangeMat);
+    ngoRoof.position.y = 1.65;
     ngoRoof.rotation.y = Math.PI / 4;
     ngoRoof.scale.set(1.08, 1, 0.92);
     ngoRoof.castShadow = true;
     ngoGroup.add(ngoRoof);
 
-    const ngoDoor = new THREE.Mesh(
-      new THREE.BoxGeometry(0.36, 0.54, 0.07),
-      warmWindowMat
-    );
-    ngoDoor.position.set(0, 0.42, 0.61);
+    const ngoDoor = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.56, 0.07), warmWindowMat);
+    ngoDoor.position.set(0, 0.42, 0.62);
     ngoGroup.add(ngoDoor);
 
-    const ngoWinL = new THREE.Mesh(
-      new THREE.BoxGeometry(0.24, 0.24, 0.07),
-      warmWindowMat
-    );
-    ngoWinL.position.set(-0.46, 0.68, 0.61);
+    const ngoWinL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.26, 0.07), warmWindowMat);
+    ngoWinL.position.set(-0.48, 0.7, 0.62);
     ngoGroup.add(ngoWinL);
-
     const ngoWinR = ngoWinL.clone();
-    ngoWinR.position.x = 0.46;
+    ngoWinR.position.x = 0.48;
     ngoGroup.add(ngoWinR);
 
-    const pinGroup = new THREE.Group();
-    pinGroup.position.set(0, 2.38, 0);
-    const pinHead = new THREE.Mesh(
-      new THREE.SphereGeometry(0.19, 20, 20),
-      orangeMat
-    );
-    pinHead.castShadow = true;
-    pinGroup.add(pinHead);
-    const pinInner = new THREE.Mesh(
-      new THREE.SphereGeometry(0.08, 16, 16),
-      creamMat
-    );
-    pinInner.position.z = 0.14;
-    pinGroup.add(pinInner);
-    ngoGroup.add(pinGroup);
-
-    // Arrival subtle ground pulse ring around NGO pad
-    const pulseRingGeo = new THREE.RingGeometry(1.28, 1.4, 36);
-    const pulseRingMat = new THREE.MeshBasicMaterial({
-      color: 0xe87a3a,
-      transparent: true,
-      opacity: 0.28,
-      side: THREE.DoubleSide,
+    // Community Dining Table in front of shelter reception
+    const tableGroup = new THREE.Group();
+    tableGroup.position.set(-0.1, 0.14, 1.05);
+    const tableTop = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.07, 0.52), woodMat);
+    tableTop.position.y = 0.26;
+    tableTop.castShadow = true;
+    tableGroup.add(tableTop);
+    const legGeo = new THREE.BoxGeometry(0.06, 0.24, 0.06);
+    [
+      [-0.5, -0.2],
+      [0.5, -0.2],
+      [-0.5, 0.2],
+      [0.5, 0.2],
+    ].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(legGeo, forestMat);
+      leg.position.set(lx, 0.12, lz);
+      tableGroup.add(leg);
     });
-    const pulseRing = new THREE.Mesh(pulseRingGeo, pulseRingMat);
+    const arrivedTray = buildCateringTray(0.5);
+    arrivedTray.position.set(0, 0.37, 0);
+    tableGroup.add(arrivedTray);
+    ngoGroup.add(tableGroup);
+
+    // Arrival pulse ring around community kitchen pad
+    const pulseRing = new THREE.Mesh(
+      new THREE.RingGeometry(1.36, 1.48, 40),
+      new THREE.MeshBasicMaterial({
+        color: 0x90d646,
+        transparent: true,
+        opacity: 0.28,
+        side: THREE.DoubleSide,
+      })
+    );
     pulseRing.rotation.x = -Math.PI / 2;
     pulseRing.position.y = 0.06;
     ngoGroup.add(pulseRing);
 
-    // Stylized Trees
+    // Minimalist backdrop trees (quiet framing, no floating veggies!)
     const addTree = (x: number, z: number, scale: number, tint: THREE.Material) => {
       const tree = new THREE.Group();
       tree.position.set(x, 0, z);
-      const trunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.07, 0.095, 0.46, 10),
-        kraftDarkMat
-      );
-      trunk.position.y = 0.23;
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.09, 0.44, 10), woodMat);
+      trunk.position.y = 0.22;
       trunk.castShadow = true;
       tree.add(trunk);
-
-      const canopy = new THREE.Mesh(
-        new THREE.SphereGeometry(0.36, 18, 16),
-        tint
-      );
-      canopy.position.y = 0.64;
-      canopy.scale.set(1, 1.12, 1);
+      const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 14), tint);
+      canopy.position.y = 0.62;
+      canopy.scale.set(1, 1.1, 1);
       canopy.castShadow = true;
       tree.add(canopy);
       tree.scale.setScalar(scale);
       root.add(tree);
     };
+    addTree(-4.05, -0.78, 0.92, forestLightMat);
+    addTree(-1.58, -1.36, 0.76, limeMat);
+    addTree(1.68, -1.38, 0.82, forestLightMat);
+    addTree(4.06, -0.62, 0.96, limeMat);
 
-    addTree(-3.95, -0.75, 0.95, forestLightMat);
-    addTree(-1.6, -1.3, 0.78, limeMat);
-    addTree(1.72, -1.35, 0.85, forestLightMat);
-    addTree(4.0, -0.58, 1.0, limeMat);
-
-    // Glowing Delivery Bridge Route Arc + soft outer halo
+    // Glowing Rescue Route Arc + Soft Outer Halo
     const arcCurve = new THREE.QuadraticBezierCurve3(
-      new THREE.Vector3(-2.15, 1.28, 0.22),
-      new THREE.Vector3(0, 3.35, 0.05),
-      new THREE.Vector3(2.15, 1.32, 0.22)
+      new THREE.Vector3(-2.12, 1.32, 0.16),
+      new THREE.Vector3(0, 3.25, 0.05),
+      new THREE.Vector3(2.12, 1.34, 0.16)
     );
-
     const routeTube = new THREE.Mesh(
-      new THREE.TubeGeometry(arcCurve, 48, 0.058, 12, false),
+      new THREE.TubeGeometry(arcCurve, 48, 0.055, 12, false),
       limeGlowMat
     );
     root.add(routeTube);
 
     const routeHalo = new THREE.Mesh(
-      new THREE.TubeGeometry(arcCurve, 48, 0.145, 12, false),
+      new THREE.TubeGeometry(arcCurve, 48, 0.14, 12, false),
       limeHaloMat
     );
     root.add(routeHalo);
 
-    const beadGeo = new THREE.SphereGeometry(0.07, 12, 12);
+    // Traveling flow beads along rescue route
+    const beadGeo = new THREE.SphereGeometry(0.062, 10, 10);
     const beads: THREE.Mesh[] = [];
     for (let i = 0; i < 6; i++) {
-      const bead = new THREE.Mesh(beadGeo, i % 2 === 0 ? creamMat : orangeMat);
+      const bead = new THREE.Mesh(beadGeo, i % 2 === 0 ? creamMat : limeMat);
       root.add(bead);
       beads.push(bead);
     }
 
-    // Traveling 3D Food Donation Box
-    const crateGroup = new THREE.Group();
-    const crateBase = new THREE.Mesh(
-      new THREE.BoxGeometry(0.78, 0.52, 0.64),
-      kraftMat
-    );
-    crateBase.castShadow = true;
-    crateGroup.add(crateBase);
+    // Centerpiece: Reusable Covered Stainless Bulk Catering Tray moving across the route
+    const heroTray = buildCateringTray(1.06);
+    root.add(heroTray);
 
-    const crateBand = new THREE.Mesh(
-      new THREE.BoxGeometry(0.81, 0.13, 0.67),
-      forestMat
-    );
-    crateBand.position.y = -0.02;
-    crateGroup.add(crateBand);
+    // Subtle glowing marker above community kitchen
+    const pinGroup = new THREE.Group();
+    pinGroup.position.set(0, 2.42, 0);
+    const pinHead = new THREE.Mesh(new THREE.SphereGeometry(0.17, 18, 18), orangeMat);
+    pinGroup.add(pinHead);
+    const pinCore = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 14), creamMat);
+    pinCore.position.z = 0.12;
+    pinGroup.add(pinCore);
+    ngoGroup.add(pinGroup);
 
-    const crateRibbon = new THREE.Mesh(
-      new THREE.BoxGeometry(0.82, 0.06, 0.14),
-      limeGlowMat
-    );
-    crateRibbon.position.y = 0.27;
-    crateGroup.add(crateRibbon);
-
-    const crateRibbonCross = new THREE.Mesh(
-      new THREE.BoxGeometry(0.14, 0.06, 0.68),
-      limeGlowMat
-    );
-    crateRibbonCross.position.y = 0.27;
-    crateGroup.add(crateRibbonCross);
-
-    const peekLid = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.16, 0.16, 0.08, 18),
-      creamMat
-    );
-    peekLid.position.set(-0.16, 0.32, -0.08);
-    crateGroup.add(peekLid);
-
-    const peekTomato = new THREE.Mesh(
-      new THREE.SphereGeometry(0.11, 14, 14),
-      tomatoMat
-    );
-    peekTomato.position.set(0.18, 0.33, 0.06);
-    crateGroup.add(peekTomato);
-
-    // Subtle glowing aura ring under crate
-    const crateAura = new THREE.Mesh(
-      new THREE.RingGeometry(0.45, 0.58, 28),
-      new THREE.MeshBasicMaterial({
-        color: 0x9be550,
-        transparent: true,
-        opacity: 0.35,
-        side: THREE.DoubleSide,
-      })
-    );
-    crateAura.rotation.x = -Math.PI / 2;
-    crateAura.position.y = -0.32;
-    crateGroup.add(crateAura);
-
-    root.add(crateGroup);
-
-    // Floating Food Props
-    const containerProp = new THREE.Group();
-    const cBody = new THREE.Mesh(
-      new THREE.BoxGeometry(0.68, 0.28, 0.5),
-      creamMat
-    );
-    cBody.castShadow = true;
-    containerProp.add(cBody);
-    const cLid = new THREE.Mesh(
-      new THREE.BoxGeometry(0.72, 0.08, 0.54),
-      limeMat
-    );
-    cLid.position.y = 0.16;
-    containerProp.add(cLid);
-    containerProp.position.set(-1.12, 0.62, 1.38);
-    containerProp.rotation.set(0.12, 0.38, -0.08);
-    root.add(containerProp);
-
-    const carrotProp = new THREE.Group();
-    const carrotBody = new THREE.Mesh(
-      new THREE.ConeGeometry(0.16, 0.62, 16),
-      carrotMat
-    );
-    carrotBody.rotation.z = Math.PI;
-    carrotBody.castShadow = true;
-    carrotProp.add(carrotBody);
-    const frond1 = new THREE.Mesh(
-      new THREE.ConeGeometry(0.06, 0.24, 10),
-      leafMat
-    );
-    frond1.position.set(-0.05, 0.38, 0);
-    frond1.rotation.z = 0.35;
-    carrotProp.add(frond1);
-    const frond2 = frond1.clone();
-    frond2.position.set(0.06, 0.38, 0);
-    frond2.rotation.z = -0.35;
-    carrotProp.add(frond2);
-    carrotProp.position.set(1.18, 0.72, 1.3);
-    carrotProp.rotation.set(0.15, -0.3, -0.52);
-    root.add(carrotProp);
-
-    const tomatoProp = new THREE.Group();
-    const tSphere = new THREE.Mesh(
-      new THREE.SphereGeometry(0.22, 20, 18),
-      tomatoMat
-    );
-    tSphere.scale.y = 0.86;
-    tSphere.castShadow = true;
-    tomatoProp.add(tSphere);
-    const tStem = new THREE.Mesh(
-      new THREE.ConeGeometry(0.09, 0.08, 5),
-      leafMat
-    );
-    tStem.position.y = 0.19;
-    tomatoProp.add(tStem);
-    tomatoProp.position.set(0.05, 0.42, 1.48);
-    root.add(tomatoProp);
-
-    const sparkleGeo = new THREE.OctahedronGeometry(0.065, 0);
-    const sparkles: Array<{ mesh: THREE.Mesh; base: THREE.Vector3; speed: number; phase: number }> = [];
-    const sparkleCoords = [
-      new THREE.Vector3(-1.35, 2.55, -0.3),
-      new THREE.Vector3(1.2, 2.75, -0.4),
-      new THREE.Vector3(0.15, 3.65, -0.2),
-      new THREE.Vector3(-0.6, 1.95, 0.9),
-      new THREE.Vector3(0.85, 1.8, 0.8),
-      new THREE.Vector3(-2.3, 1.85, 0.75),
-      new THREE.Vector3(2.15, 2.15, 0.75),
-    ];
-    sparkleCoords.forEach((pos, idx) => {
-      const sp = new THREE.Mesh(sparkleGeo, idx % 2 === 0 ? limeGlowMat : orangeMat);
-      sp.position.copy(pos);
-      root.add(sp);
-      sparkles.push({ mesh: sp, base: pos, speed: 1.05 + idx * 0.16, phase: idx * 1.15 });
-    });
-
-    // Distinguish gentle drag vs. click to launch story
-    let targetRotY = -0.18;
-    let targetRotX = 0.04;
+    // Drag vs click handling
+    let targetRotY = -0.14;
+    let targetRotX = 0.03;
     let currentRotY = targetRotY;
     let currentRotX = targetRotX;
     let isPointerDown = false;
@@ -540,14 +532,14 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
         lastX = e.clientX;
         movedDist = Math.hypot(e.clientX - startX, e.clientY - startY);
         if (movedDist > 8) {
-          targetRotY = THREE.MathUtils.clamp(targetRotY + dx * 0.008, -0.9, 0.9);
+          targetRotY = THREE.MathUtils.clamp(targetRotY + dx * 0.008, -0.82, 0.82);
         }
       } else if (!reducedMotion) {
         const rect = container.getBoundingClientRect();
         const nx = (e.clientX - rect.left) / Math.max(rect.width, 1) - 0.5;
         const ny = (e.clientY - rect.top) / Math.max(rect.height, 1) - 0.5;
-        targetRotY = -0.18 + nx * 0.34;
-        targetRotX = 0.04 + ny * 0.14;
+        targetRotY = -0.14 + nx * 0.28;
+        targetRotX = 0.03 + ny * 0.1;
       }
     };
     const onPointerUp = (e: PointerEvent) => {
@@ -559,8 +551,8 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
     };
     const onPointerLeave = () => {
       if (!isPointerDown) {
-        targetRotY = -0.18;
-        targetRotX = 0.04;
+        targetRotY = -0.14;
+        targetRotX = 0.03;
       }
     };
 
@@ -571,7 +563,7 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
 
     const onResize = () => {
       const w = container.clientWidth || 560;
-      const h = container.clientHeight || 455;
+      const h = container.clientHeight || 420;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
@@ -579,48 +571,60 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
     const resizeObserver = new ResizeObserver(onResize);
     resizeObserver.observe(container);
 
+    let smoothProgress = 0.48;
+    const beatTargetMap: Record<BeatIndex, number> = {
+      1: 0.06,
+      2: 0.24,
+      3: 0.48,
+      4: 0.78,
+      5: 0.94,
+    };
+
     const updateScene = (t: number) => {
-      const progress = reducedMotion ? 0.48 : (t * 0.2) % 1;
-      const easedProgress = 0.06 + 0.88 * progress;
-      const pos = arcCurve.getPointAt(THREE.MathUtils.clamp(easedProgress, 0.04, 0.96));
-      crateGroup.position.copy(pos);
-      const hoverBoost = hoveredRef.current ? 0.16 : 0;
-      crateGroup.position.y += 0.28 + hoverBoost + Math.sin(t * 2.5) * 0.045;
-      const tangent = arcCurve.getTangentAt(THREE.MathUtils.clamp(easedProgress, 0.04, 0.96));
-      crateGroup.rotation.z = tangent.y * 0.36;
-      crateGroup.rotation.y = Math.sin(t * 1.4) * 0.1;
-      const targetScale = hoveredRef.current ? 1.1 : 1.0;
-      crateGroup.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.12);
+      const targetP = beatTargetMap[activeBeatRef.current];
+      smoothProgress = reducedMotion ? targetP : smoothProgress + (targetP - smoothProgress) * 0.045;
+      const p = THREE.MathUtils.clamp(smoothProgress, 0.05, 0.95);
+      const pos = arcCurve.getPointAt(p);
+      heroTray.position.copy(pos);
+      heroTray.position.y += 0.26 + (hoveredRef.current ? 0.12 : 0) + (reducedMotion ? 0 : Math.sin(t * 2.1) * 0.04);
+      const tan = arcCurve.getTangentAt(p);
+      heroTray.rotation.z = tan.y * 0.28;
+      heroTray.rotation.y = reducedMotion ? 0 : Math.sin(t * 1.1) * 0.07;
 
-      // Pulse glow on route halo + NGO pad ring
-      limeGlowMat.emissiveIntensity = hoveredRef.current ? 0.72 : 0.38 + Math.sin(t * 2.4) * 0.12;
-      limeHaloMat.opacity = hoveredRef.current ? 0.34 : 0.18 + Math.sin(t * 2.4) * 0.06;
+      const s = hoveredRef.current ? 1.12 : 1.06;
+      heroTray.scale.lerp(new THREE.Vector3(s, s, s), 0.12);
 
-      const ringPhase = (t * 0.65) % 1;
-      pulseRing.scale.setScalar(0.9 + ringPhase * 0.42);
-      pulseRingMat.opacity = (1 - ringPhase) * (hoveredRef.current ? 0.42 : 0.25);
+      // Gentle camera framing shift matching the active beat
+      const beatCamX =
+        activeBeatRef.current === 1
+          ? -0.9
+          : activeBeatRef.current === 2
+          ? -0.45
+          : activeBeatRef.current === 4
+          ? 0.55
+          : activeBeatRef.current === 5
+          ? 0.25
+          : 0;
+      camera.position.x += (beatCamX - camera.position.x) * 0.04;
+      camera.lookAt(camera.position.x * 0.35, 0.4, 0);
+
+      // Route pulse & beads
+      limeGlowMat.emissiveIntensity =
+        activeBeatRef.current >= 3 ? 0.58 + Math.sin(t * 2.4) * 0.12 : 0.34;
+      limeHaloMat.opacity = activeBeatRef.current >= 3 ? 0.28 : 0.14;
+
+      const ringPhase = (t * 0.6) % 1;
+      pulseRing.scale.setScalar(0.92 + ringPhase * 0.4);
+      (pulseRing.material as THREE.MeshBasicMaterial).opacity =
+        (1 - ringPhase) * (activeBeatRef.current >= 3 ? 0.38 : 0.2);
 
       beads.forEach((bead, i) => {
-        const bp = ((i / beads.length) + (reducedMotion ? 0 : t * 0.15)) % 1;
+        const bp = (i / beads.length + (reducedMotion ? 0 : t * 0.14)) % 1;
         bead.position.copy(arcCurve.getPointAt(bp));
-        bead.scale.setScalar(0.82 + 0.34 * Math.sin(t * 3 + i));
+        bead.scale.setScalar(0.8 + 0.28 * Math.sin(t * 2.6 + i));
       });
 
-      containerProp.position.y = 0.62 + Math.sin(t * 1.8) * 0.085;
-      containerProp.rotation.y = 0.38 + Math.sin(t * 0.9) * 0.16;
-
-      carrotProp.position.y = 0.72 + Math.sin(t * 1.6 + 1.2) * 0.09;
-      carrotProp.rotation.z = -0.52 + Math.sin(t * 1.1) * 0.09;
-
-      tomatoProp.position.y = 0.42 + Math.sin(t * 2.0 + 2.2) * 0.065;
-      pinGroup.position.y = 2.38 + Math.sin(t * 2.2) * 0.09;
-
-      sparkles.forEach((s) => {
-        s.mesh.position.y = s.base.y + Math.sin(t * s.speed + s.phase) * 0.14;
-        s.mesh.rotation.y = t * 0.9 + s.phase;
-        s.mesh.rotation.x = t * 0.55;
-      });
-
+      pinGroup.position.y = 2.42 + (reducedMotion ? 0 : Math.sin(t * 2.1) * 0.08);
       currentRotY += (targetRotY - currentRotY) * 0.08;
       currentRotX += (targetRotX - currentRotX) * 0.08;
       root.rotation.y = currentRotY;
@@ -638,7 +642,6 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
       updateScene(clock.getElapsedTime());
       renderer.render(scene, camera);
     };
-
     if (!reducedMotion) animate();
 
     return () => {
@@ -649,9 +652,7 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
       canvas.removeEventListener('pointerleave', onPointerLeave);
       window.removeEventListener('pointerup', onPointerUp);
       renderer.dispose();
-      if (canvas.parentNode === container) {
-        container.removeChild(canvas);
-      }
+      if (canvas.parentNode === container) container.removeChild(canvas);
     };
   }, [reducedMotion, cityConfig.label]);
 
@@ -660,18 +661,13 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
     const rect = shellRef.current.getBoundingClientRect();
     const px = (e.clientX - rect.left) / Math.max(rect.width, 1);
     const py = (e.clientY - rect.top) / Math.max(rect.height, 1);
-    const ry = (px - 0.5) * 9;
-    const rx = (0.5 - py) * 7;
+    const ry = (px - 0.5) * 7;
+    const rx = (0.5 - py) * 5;
     setTiltStyle({
-      transform: `perspective(1200px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-3px)`,
+      transform: `perspective(1200px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-2px)`,
       ['--sheen-x' as string]: `${Math.round(px * 100)}%`,
       ['--sheen-y' as string]: `${Math.round(py * 100)}%`,
     });
-  };
-
-  const handleShellLeave = () => {
-    setHovered(false);
-    setTiltStyle({});
   };
 
   return (
@@ -682,74 +678,116 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
         style={tiltStyle}
         onPointerEnter={() => setHovered(true)}
         onPointerMove={handleShellMove}
-        onPointerLeave={handleShellLeave}
+        onPointerLeave={() => {
+          setHovered(false);
+          setTiltStyle({});
+        }}
       >
-        {/* Dynamic specular sheen following pointer on desktop */}
         <div className="hero-scene-sheen" aria-hidden="true" />
 
-        {/* Subtle city pill + interactive story launch button */}
+        {/* Top HUD: city badge + replay + expand */}
         <div className="hero-scene-hud-top">
           <span className="hero-city-pill">
             <IconMapPin size={12} />
-            {cityConfig.label} · Illustrative
+            {cityConfig.label} · Demo data
           </span>
-          <button
-            ref={launchButtonRef}
-            type="button"
-            id="launch-story-btn"
-            className="hero-play-pill"
-            onClick={onLaunchStory}
-            aria-label={`Open interactive 4-stage FoodBridge story for ${cityConfig.label}`}
-          >
-            <span className="hero-play-dot" aria-hidden="true">
-              <IconPlay size={11} />
-            </span>
-            Watch 3D story
-          </button>
+          <div style={{ display: 'flex', gap: 6, pointerEvents: 'auto' }}>
+            <button
+              type="button"
+              id="hero-replay-btn"
+              className="hero-mini-icon-btn"
+              onClick={() => {
+                setHotspot(null);
+                setPaused(false);
+                setActiveBeat(1);
+              }}
+              aria-label="Replay homepage food rescue animation"
+              title="Replay 5-stage preview"
+            >
+              <IconRefresh size={13} />
+            </button>
+            <button
+              ref={launchButtonRef}
+              type="button"
+              id="launch-story-btn"
+              className="hero-play-pill"
+              onClick={onLaunchStory}
+              aria-label={`Expand full-screen 5-stage food rescue story for ${cityConfig.label}`}
+            >
+              <span className="hero-play-dot" aria-hidden="true">
+                <IconPlay size={11} />
+              </span>
+              Expand story
+            </button>
+          </div>
         </div>
+
+        {/* Interactive Hotspot Tooltip */}
+        {hotspotDetail && (
+          <div className="hero-hotspot-card" role="status">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <strong>{hotspotDetail.title}</strong>
+              <button
+                type="button"
+                className="hero-hotspot-close"
+                onClick={() => setHotspot(null)}
+                aria-label="Dismiss detail card"
+              >
+                ×
+              </button>
+            </div>
+            <span>{hotspotDetail.body}</span>
+          </div>
+        )}
 
         {webglFailed ? (
           <button
             type="button"
             className="hero-fallback-3d"
             onClick={onLaunchStory}
-            aria-label={`3D food sharing route illustration for ${cityConfig.label}. Click to open full-screen story.`}
+            aria-label={`Food rescue diagram for ${cityConfig.label}. Click to expand full-screen story.`}
           >
             <div className="fallback-stage">
               <svg className="fallback-arc-svg" viewBox="0 0 320 120" aria-hidden="true">
                 <defs>
-                  <linearGradient id="fbFallbackGlow" x1="0" y1="0" x2="1" y2="0">
+                  <linearGradient id="fbRescueGrad" x1="0" y1="0" x2="1" y2="0">
                     <stop offset="0%" stopColor="#1b4d3e" />
-                    <stop offset="50%" stopColor="#90d646" />
+                    <stop offset="50%" stopColor="#88cf42" />
                     <stop offset="100%" stopColor="#dc6d2f" />
                   </linearGradient>
                 </defs>
                 <path
                   d="M 48 94 Q 160 -20 272 94"
                   fill="none"
-                  stroke="rgba(144,214,70,0.3)"
+                  stroke="rgba(144,214,70,0.28)"
                   strokeWidth="12"
                   strokeLinecap="round"
                 />
                 <path
                   d="M 48 94 Q 160 -20 272 94"
                   fill="none"
-                  stroke="url(#fbFallbackGlow)"
+                  stroke="url(#fbRescueGrad)"
                   strokeWidth="4"
                   strokeDasharray="7 7"
                   strokeLinecap="round"
                 />
               </svg>
-              <div className="fallback-crate" aria-hidden="true">
-                <span className="fallback-crate-ribbon" />
-                <span>Meal</span>
+              <div className="fallback-tray" aria-hidden="true">
+                <svg width="64" height="36" viewBox="0 0 64 36">
+                  <rect x="8" y="14" width="48" height="16" rx="3" fill="#d4dde0" stroke="#455a60" strokeWidth="2" />
+                  <rect x="5" y="11" width="54" height="5" rx="2" fill="#7c8e94" />
+                  <path d="M 10 11 Q 32 1 54 11" fill="#e6f2eb" stroke="#133a2b" strokeWidth="1.5" />
+                  <rect x="24" y="3" width="16" height="4" rx="2" fill="#133a2b" />
+                  <rect x="2" y="18" width="6" height="4" rx="1" fill="#133a2b" />
+                  <rect x="56" y="18" width="6" height="4" rx="1" fill="#133a2b" />
+                </svg>
               </div>
               <div className="fallback-hub">
-                <div className="fallback-hub-icon">🍽️</div>
-                <span>Donor Kitchen</span>
+                <div className="fallback-hub-sub">Donor kitchen</div>
+                <span>{route.sourceType}</span>
               </div>
               <div className="fallback-hub fallback-hub--ngo">
-                <div className="fallback-hub-icon">🏠</div>
+                <div className="fallback-hub-sub">Community table</div>
                 <span>{cityConfig.label} NGO</span>
               </div>
             </div>
@@ -758,21 +796,57 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
           <div ref={containerRef} className="hero-scene-canvas-host" />
         )}
 
-        <div className="hero-scene-legend">
-          <span className="scene-tag">
-            <span className="scene-dot scene-dot--donor" /> Donor kitchen
-          </span>
-          <span className="scene-tag">
-            <span className="scene-dot scene-dot--route" /> Glowing route
-          </span>
-          <span className="scene-tag">
-            <span className="scene-dot scene-dot--ngo" /> Local NGO
-          </span>
+        {/* Interactive Hotspot Chips + Live 5-Beat Strip */}
+        <div className="hero-scene-bottom-hud">
+          <div className="hero-hotspots-row" role="group" aria-label="Inspect rescue details">
+            {([
+              ['donor', 'Donor'],
+              ['window', 'Pickup window'],
+              ['recipient', 'Recipient'],
+              ['impact', 'Impact (demo)'],
+            ] as Array<[Exclude<HotspotKey, null>, string]>).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                className={`scene-tag scene-tag--btn ${hotspot === key ? 'is-active' : ''}`}
+                onClick={() => {
+                  setHotspot((prev) => (prev === key ? null : key));
+                  setPaused(true);
+                }}
+                aria-pressed={hotspot === key}
+              >
+                <span className={`scene-dot scene-dot--${key === 'donor' ? 'donor' : key === 'recipient' ? 'ngo' : 'route'}`} />
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="hero-beats-bar" role="group" aria-label="Live 5-stage food rescue preview">
+            {([1, 2, 3, 4, 5] as BeatIndex[]).map((num) => (
+              <button
+                key={num}
+                type="button"
+                className={`hero-beat-pill ${activeBeat === num ? 'is-active' : ''}`}
+                onClick={() => {
+                  setPaused(true);
+                  setHotspot(null);
+                  setActiveBeat(num);
+                }}
+                aria-current={activeBeat === num ? 'step' : undefined}
+              >
+                <span>{num}</span> {BEAT_SHORT[num]}
+              </button>
+            ))}
+          </div>
+
+          <p className="hero-beat-caption" aria-live="polite">
+            {beatCopy}
+          </p>
         </div>
       </div>
 
       <p className="hero-scene-hint">
-        Click or tap the 3D scene to explore the <strong>{cityConfig.label}</strong> handoff story · Illustrative only
+        Diverted away from waste toward a <strong>{cityConfig.label}</strong> community table · Sample data only (not live pickups)
       </p>
     </div>
   );

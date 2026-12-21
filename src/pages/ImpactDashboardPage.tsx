@@ -46,9 +46,9 @@ export const ImpactDashboardPage: React.FC<ImpactDashboardPageProps> = ({
   const stats = computeImpactStats(donations, users);
 
   const animatedMeals = useCountUp(stats.servingsRescued);
-  const animatedKg = useCountUp(Math.round(stats.totalKgRedistributed));
-  const animatedCo2 = useCountUp(Math.round(stats.co2PreventedKg));
-  const animatedVerified = useCountUp(stats.totalVerified);
+  const animatedKg = useCountUp(Math.round(stats.foodWasteAvoidedKg));
+  const animatedCollected = useCountUp(stats.totalCollected);
+  const animatedOpen = useCountUp(stats.totalAvailable);
 
   const maxPeriodKg = Math.max(...stats.periodSeries.map((p) => p.kg), 20);
 
@@ -57,12 +57,13 @@ export const ImpactDashboardPage: React.FC<ImpactDashboardPageProps> = ({
       <section className="page-header">
         <div className="container" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16 }}>
           <div>
-            <span className="section-kicker">Demo impact estimates · {cityConfig.label}</span>
-            <h1>{cityConfig.label} impact dashboard</h1>
+            <span className="section-kicker">Demo estimates · {cityConfig.label}</span>
+            <h1>{cityConfig.label} food rescue impact</h1>
             <p>
-              Numbers below update live from {cityConfig.label} records in{' '}
+              Counts below update live from {cityConfig.label} surplus records in{' '}
               {apiMode === 'sqlite-api' ? 'saved local server storage' : 'your browser storage'}.
-              Because this uses sample listings, values are demo estimates rather than verified real-world impact.
+              Because this prototype uses sample listings, every number is a demo
+              estimate rather than verified real-world impact or audited savings.
             </p>
           </div>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -81,7 +82,7 @@ export const ImpactDashboardPage: React.FC<ImpactDashboardPageProps> = ({
           <span style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 'var(--text-xs)' }}>
             <IconShield size={16} />
             <span>
-              <strong>About these estimates ({cityConfig.label}):</strong> Counts add up the current {cityConfig.label} demo records ({stats.totalPosted} sample/posted listings, {stats.activeNgos} sample NGOs, {stats.activeDonors} sample donors). CO₂e and water figures are rough textbook estimates (~2.5 kg CO₂e and ~1,000 L water per kg of food) — not independently audited impact.
+              <strong>Demo figures only ({cityConfig.label}):</strong> Totals reflect current {cityConfig.label} sample/posted records ({stats.totalPosted} listings, {stats.activeNgos} sample NGOs/community kitchens, {stats.activeDonors} sample donors). No claim is made about verified NGO accreditation, inspected food safety, or real-world carbon savings.
             </span>
           </span>
         </div>
@@ -89,45 +90,45 @@ export const ImpactDashboardPage: React.FC<ImpactDashboardPageProps> = ({
         {/* Primary Impact KPIs */}
         <div className="kpi-grid">
           <div className="kpi-card kpi-card--accent">
-            <span className="kpi-label">Food redistributed (est.)</span>
+            <span className="kpi-label">Food waste avoided (est.)</span>
             <div className="kpi-value" id="kpi-kg-redistributed">{animatedKg} kg</div>
-            <span className="kpi-sub">Total claimed/completed: {stats.totalKgRedistributed} kg</span>
+            <span className="kpi-sub">Claimed &amp; collected demo weight: {stats.foodWasteAvoidedKg} kg</span>
           </div>
           <div className="kpi-card">
-            <span className="kpi-label">Meals rescued (est.)</span>
+            <span className="kpi-label">Servings rescued (est.)</span>
             <div className="kpi-value" id="kpi-servings-rescued">{animatedMeals}</div>
-            <span className="kpi-sub">{stats.totalClaimed} claimed · {stats.totalCompleted} completed</span>
+            <span className="kpi-sub">Surplus portions redirected in demo</span>
           </div>
           <div className="kpi-card">
-            <span className="kpi-label">CO₂e prevented (est.)</span>
-            <div className="kpi-value" style={{ color: 'var(--emerald-400)' }}>{animatedCo2} kg</div>
-            <span className="kpi-sub">~{stats.waterSavedLiters.toLocaleString()} L est. water saved</span>
+            <span className="kpi-label">Donations collected</span>
+            <div className="kpi-value" id="kpi-otp-verified" style={{ color: 'var(--emerald-400)' }}>{animatedCollected}</div>
+            <span className="kpi-sub">{stats.totalPickupScheduled} pickup scheduled · {stats.totalClaimedOnly} claimed</span>
           </div>
           <div className="kpi-card">
-            <span className="kpi-label">Demo handoffs confirmed</span>
-            <div className="kpi-value" id="kpi-otp-verified">{animatedVerified}</div>
-            <span className="kpi-sub">{stats.totalOtpPending} awaiting code · {stats.totalAvailable} open · {stats.totalExpired} past deadline</span>
+            <span className="kpi-label">Available right now</span>
+            <div className="kpi-value" style={{ color: 'var(--orange-600)' }}>{animatedOpen}</div>
+            <span className="kpi-sub">{stats.urgentCount} closing soon · {stats.totalExpired} expired</span>
           </div>
         </div>
 
         {/* Secondary Organization Counts */}
         <div className="kpi-grid" style={{ marginBottom: 22 }}>
-          <div className="kpi-card"><span className="kpi-label">Total listings</span><div className="kpi-value">{stats.totalPosted}</div><span className="kpi-sub">{stats.claimRate}% claimed (demo)</span></div>
-          <div className="kpi-card"><span className="kpi-label">Sample NGOs</span><div className="kpi-value">{stats.activeNgos}</div><span className="kpi-sub">Receiver organizations</span></div>
-          <div className="kpi-card"><span className="kpi-label">Sample donors</span><div className="kpi-value">{stats.activeDonors}</div><span className="kpi-sub">Canteens, cafés &amp; events</span></div>
-          <div className="kpi-card"><span className="kpi-label">Open right now</span><div className="kpi-value" style={{ color: 'var(--orange-600)' }}>{stats.totalAvailable}</div><span className="kpi-sub">{stats.urgentCount} closing soon</span></div>
+          <div className="kpi-card"><span className="kpi-label">Total demo listings</span><div className="kpi-value">{stats.totalPosted}</div><span className="kpi-sub">{stats.claimRate}% claimed (demo)</span></div>
+          <div className="kpi-card"><span className="kpi-label">Sample NGOs &amp; kitchens</span><div className="kpi-value">{stats.activeNgos}</div><span className="kpi-sub">Not real partner commitments</span></div>
+          <div className="kpi-card"><span className="kpi-label">Sample donor kitchens</span><div className="kpi-value">{stats.activeDonors}</div><span className="kpi-sub">Cafés, canteens &amp; events</span></div>
+          <div className="kpi-card"><span className="kpi-label">Awaiting pickup code</span><div className="kpi-value" style={{ color: 'var(--orange-600)' }}>{stats.totalOtpPending}</div><span className="kpi-sub">Demo handoff pending</span></div>
         </div>
 
         {/* Charts */}
         <div className="charts-grid">
           <div className="chart-card">
-            <h2>Pickup status breakdown</h2>
-            <p className="chart-card-desc">Confirmed demo handoffs, claimed listings awaiting code, open listings, and past-deadline items.</p>
+            <h2>Donation status breakdown</h2>
+            <p className="chart-card-desc">Available, claimed, pickup scheduled, collected (demo handoff), and expired listings.</p>
             <StatusDonutChart stats={stats} />
           </div>
           <div className="chart-card">
-            <h2>Servings by food type</h2>
-            <p className="chart-card-desc">Rescued vs. currently available servings from current app records.</p>
+            <h2>Surplus portions by food type</h2>
+            <p className="chart-card-desc">Claimed/collected vs. open surplus portions from current demo records.</p>
             <CategoryBarChart stats={stats} />
           </div>
         </div>
@@ -216,7 +217,7 @@ export const ImpactDashboardPage: React.FC<ImpactDashboardPageProps> = ({
 
         <div style={{ marginTop: 22, display: 'flex', alignItems: 'center', gap: 10, fontSize: 'var(--text-xs)', color: 'var(--ink-muted)' }}>
           <IconLeaf size={16} />
-          <span>Environmental estimates use illustrative factors (2.5 kg CO₂e/kg and 1,000 L water/kg). Values are not externally audited.</span>
+          <span>Food waste avoided (kg) is estimated from the stated weights of claimed and collected demo listings. Environmental impact is not audited or claimed as verified carbon savings.</span>
         </div>
       </section>
     </div>

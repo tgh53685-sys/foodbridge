@@ -300,6 +300,11 @@ p {
   color: #fffaf4;
 }
 
+.badge--scheduled {
+  background: #1c5b52;
+  color: #e9fff7;
+}
+
 .badge--verified {
   background: #1b5e3d;
   color: #f4fdf7;
@@ -439,6 +444,6 @@ p {
     grid-template-columns: 1fr;
   }
   :root {
-    --demo-bar-height: 44px;
+    --demo-bar-height: 78px;
   }
 }

@@ -19,7 +19,12 @@ export type LifecycleStatus =
   | 'delivered'
   | 'completed';
 
-export type DonationStatus = 'available' | 'claimed' | 'completed' | 'expired';
+export type DonationStatus =
+  | 'available'
+  | 'claimed'
+  | 'pickup_scheduled'
+  | 'collected'
+  | 'expired';
 
 export interface GeoPoint {
   lat: number;

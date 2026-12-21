@@ -25,8 +25,9 @@ export const DonationCard: React.FC<DonationCardProps> = ({
   const status = getEffectiveStatus(donation);
   const urgent = isUrgentDeadline(donation);
   const category = CATEGORY_META[donation.category];
-  const isVerified = status === 'claimed' && Boolean(donation.claim?.otpVerified);
-  const isOtpPending = status === 'claimed' && !donation.claim?.otpVerified;
+  const isOtpPending =
+    (status === 'claimed' || status === 'pickup_scheduled') &&
+    !donation.claim?.otpVerified;
   const stageMeta =
     LIFECYCLE_STEPS.find((s) => s.key === donation.lifecycleStatus) ||
     LIFECYCLE_STEPS[0];
@@ -56,17 +57,17 @@ export const DonationCard: React.FC<DonationCardProps> = ({
               Available
             </span>
           )}
-          {status === 'completed' && (
-            <span className="badge badge--verified">Completed</span>
+          {status === 'claimed' && (
+            <span className="badge badge--otp-pending">Claimed</span>
           )}
-          {isOtpPending && (
-            <span className="badge badge--otp-pending">Claimed · awaiting pickup</span>
+          {status === 'pickup_scheduled' && (
+            <span className="badge badge--scheduled">Pickup scheduled</span>
           )}
-          {isVerified && (
-            <span className="badge badge--verified">Picked up (demo)</span>
+          {status === 'collected' && (
+            <span className="badge badge--verified">Collected</span>
           )}
           {status === 'expired' && (
-            <span className="badge badge--expired">Past deadline</span>
+            <span className="badge badge--expired">Expired</span>
           )}
 
           <span className="badge badge--code">
@@ -91,7 +92,7 @@ export const DonationCard: React.FC<DonationCardProps> = ({
               </span>
             )}
           </div>
-          <span className="servings-pill">{donation.servings} servings</span>
+          <span className="servings-pill">{donation.servings} portions</span>
         </div>
 
         <h3 id={`card-title-${donation.id}`} className="donation-title">
@@ -100,7 +101,7 @@ export const DonationCard: React.FC<DonationCardProps> = ({
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
           <span style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)' }}>
-            {donation.donorName}
+            {donation.donorName} · {donation.donorType}
           </span>
           <VerificationBadge status={donation.donorVerification} compact />
         </div>
@@ -133,7 +134,7 @@ export const DonationCard: React.FC<DonationCardProps> = ({
             className="btn btn--secondary btn--sm"
             onClick={() => onViewDetails(donation.id)}
           >
-            {isOtpPending ? 'Update handoff' : 'View details'}
+            {isOtpPending ? 'Manage pickup' : 'View details'}
           </button>
           {status === 'available' ? (
             <button
@@ -142,17 +143,17 @@ export const DonationCard: React.FC<DonationCardProps> = ({
               className="btn btn--primary btn--sm"
               onClick={() => onClaim(donation)}
             >
-              Claim donation
+              Claim surplus
             </button>
           ) : (
             <button type="button" className="btn btn--ghost btn--sm" disabled aria-disabled="true">
-              {status === 'completed'
-                ? 'Done'
-                : isOtpPending
+              {status === 'collected'
+                ? 'Collected'
+                : status === 'pickup_scheduled'
+                ? 'Scheduled'
+                : status === 'claimed'
                 ? 'Claimed'
-                : status === 'expired'
-                ? 'Closed'
-                : 'Picked up'}
+                : 'Expired'}
             </button>
           )}
         </div>
