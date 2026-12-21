@@ -4,17 +4,25 @@ import type {
   AppPage,
   CityId,
   ClaimInfo,
+  CommunityCampaign,
   ComplaintItem,
   Donation,
   LifecycleStatus,
   NewDonationInput,
   NotificationItem,
   RatingItem,
+  SupporterEntry,
+  SupportPackage,
   UserProfile,
   VerificationStatus,
 } from './types';
 import { getCityConfig } from './data/cities';
 import { CATEGORY_IMAGE_MAP } from './data/sampleData';
+import {
+  loadSupporters,
+  resetSupporters,
+  saveSupporters,
+} from './data/campaigns';
 import {
   loadLocalSnapshot,
   loadSelectedCity,
@@ -28,6 +36,7 @@ import { LIFECYCLE_STEPS, isUrgentPriority } from './utils/intelligence';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { ClaimModal } from './components/ClaimModal';
+import { CampaignSupportModal } from './components/CampaignSupportModal';
 import { ResetModal } from './components/ResetModal';
 import { NotificationDrawer } from './components/NotificationDrawer';
 import { ToastContainer, type ToastItem } from './components/Toast';
@@ -37,6 +46,7 @@ import { DonateFoodPage } from './pages/DonateFoodPage';
 import { DonationDetailPage } from './pages/DonationDetailPage';
 import { ImpactDashboardPage } from './pages/ImpactDashboardPage';
 import { RouteOptimizerPage } from './pages/RouteOptimizerPage';
+import { CampaignsPage } from './pages/CampaignsPage';
 import { AuthPage } from './pages/AuthPage';
 import {
   AdminDashboardPage,
@@ -49,6 +59,7 @@ function parseHashRoute(hash: string): AppPage {
   if (!clean || clean === 'home') return { name: 'home' };
   if (clean === 'find') return { name: 'find' };
   if (clean === 'donate') return { name: 'donate' };
+  if (clean === 'campaigns' || clean === 'support') return { name: 'campaigns' };
   if (clean === 'impact') return { name: 'impact' };
   if (clean === 'routes') return { name: 'routes' };
   if (clean === 'auth') return { name: 'auth' };
@@ -67,6 +78,7 @@ function toHashRoute(page: AppPage): string {
     case 'home': return '#/';
     case 'find': return '#/find';
     case 'donate': return '#/donate';
+    case 'campaigns': return '#/campaigns';
     case 'impact': return '#/impact';
     case 'routes': return '#/routes';
     case 'auth': return '#/auth';
@@ -117,12 +129,17 @@ export function App() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [ratings, setRatings] = useState<RatingItem[]>([]);
   const [complaints, setComplaints] = useState<ComplaintItem[]>([]);
+  const [supporters, setSupporters] = useState<SupporterEntry[]>(() =>
+    typeof window !== 'undefined' ? loadSupporters(loadSelectedCity()) : []
+  );
   const [storageError, setStorageError] = useState<string | null>(null);
 
   const [currentPage, setCurrentPage] = useState<AppPage>(() =>
     typeof window !== 'undefined' ? parseHashRoute(window.location.hash) : { name: 'home' }
   );
   const [claimTarget, setClaimTarget] = useState<Donation | null>(null);
+  const [campaignTarget, setCampaignTarget] = useState<CommunityCampaign | null>(null);
+  const [packageTarget, setPackageTarget] = useState<SupportPackage | null>(null);
   const [notifOpen, setNotifOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -216,6 +233,9 @@ export function App() {
     setSelectedCity(nextCity);
     saveSelectedCity(nextCity);
     setClaimTarget(null);
+    setCampaignTarget(null);
+    setPackageTarget(null);
+    setSupporters(loadSupporters(nextCity));
     const nextLabel = getCityConfig(nextCity).label;
 
     if (apiBase !== null && apiMode === 'sqlite-api') {
@@ -622,20 +642,42 @@ export function App() {
     addToast('Simulated alert log cleared.', 'info');
   }, [apiBase, apiMode, loadFromApi, persistLocal, addToast]);
 
+  const handleRecordSupporterPreview = useCallback((entry: SupporterEntry) => {
+    setSupporters((prev) => {
+      const next = [entry, ...prev];
+      saveSupporters(selectedCity, next);
+      return next;
+    });
+    addToast(
+      entry.isAnonymous
+        ? 'Demo support preview recorded anonymously (no payment collected).'
+        : 'Demo preview recorded — opted-in name shown in Community thanks.',
+      'success'
+    );
+  }, [selectedCity, addToast]);
+
   const handleResetDemo = useCallback(async () => {
     const cityLabel = getCityConfig(selectedCity).label;
+    const resetSupList = resetSupporters(selectedCity);
+    setSupporters(resetSupList);
+    setCampaignTarget(null);
+    setPackageTarget(null);
     if (apiBase !== null && apiMode === 'sqlite-api') {
-      await apiFetch(apiBase, '/api/demo/reset', {
-        method: 'POST',
-        body: JSON.stringify({ city: selectedCity }),
-      });
-      setAuthToken(null);
-      setCurrentUser(null);
-      await loadFromApi(apiBase, selectedCity);
-      setResetOpen(false);
-      addToast(`Local server demo data reset for ${cityLabel}.`, 'info');
-      if (currentPage.name === 'detail') navigate({ name: 'find' });
-      return;
+      try {
+        await apiFetch(apiBase, '/api/demo/reset', {
+          method: 'POST',
+          body: JSON.stringify({ city: selectedCity }),
+        });
+        setAuthToken(null);
+        setCurrentUser(null);
+        await loadFromApi(apiBase, selectedCity);
+        setResetOpen(false);
+        addToast(`Local server demo data & supporter previews reset for ${cityLabel}.`, 'info');
+        if (currentPage.name === 'detail') navigate({ name: 'find' });
+        return;
+      } catch {
+        // Fall through to client-side demo reset if local API proxy blocks or fails
+      }
     }
     const fresh = resetLocalSnapshot(selectedCity);
     setUsers(fresh.users);
@@ -647,7 +689,7 @@ export function App() {
     setStorageError(fresh.storageError);
     setCurrentUser(null);
     setResetOpen(false);
-    addToast(`${cityLabel} demo listings, pickup codes, and simulated alerts restored.`, 'info');
+    addToast(`${cityLabel} demo listings, campaigns, supporter previews, and alerts restored.`, 'info');
     if (currentPage.name === 'detail') navigate({ name: 'find' });
   }, [apiBase, apiMode, loadFromApi, addToast, currentPage.name, navigate, selectedCity]);
 
@@ -692,11 +734,38 @@ export function App() {
             donations={donations}
             users={users}
             notifications={notifications}
+            supporters={supporters}
             onCityChange={handleCityChange}
             onNavigate={navigate}
             onClaim={setClaimTarget}
+            onOpenCampaignSupport={(cmp) => {
+              setPackageTarget(null);
+              setCampaignTarget(cmp);
+            }}
+            onOpenPackageSupport={(pkg) => {
+              setCampaignTarget(null);
+              setPackageTarget(pkg);
+            }}
             onOpenNotifications={() => setNotifOpen(true)}
             onOpenReset={() => setResetOpen(true)}
+          />
+        )}
+        {currentPage.name === 'campaigns' && (
+          <CampaignsPage
+            key={`${selectedCity}-${currentPage.initialCategory ?? 'all'}`}
+            selectedCity={selectedCity}
+            initialCategory={currentPage.initialCategory}
+            supporters={supporters}
+            onCityChange={handleCityChange}
+            onNavigate={navigate}
+            onOpenCampaignSupport={(cmp) => {
+              setPackageTarget(null);
+              setCampaignTarget(cmp);
+            }}
+            onOpenPackageSupport={(pkg) => {
+              setCampaignTarget(null);
+              setPackageTarget(pkg);
+            }}
           />
         )}
         {currentPage.name === 'find' && (
@@ -831,6 +900,21 @@ export function App() {
         onClose={() => setClaimTarget(null)}
         onConfirmClaim={handleConfirmClaim}
       />
+
+      {(campaignTarget || packageTarget) && (
+        <CampaignSupportModal
+          key={`${selectedCity}-${campaignTarget?.id ?? ''}-${packageTarget?.id ?? ''}`}
+          campaign={campaignTarget}
+          pkg={packageTarget}
+          selectedCity={selectedCity}
+          onClose={() => {
+            setCampaignTarget(null);
+            setPackageTarget(null);
+          }}
+          onNavigate={navigate}
+          onRecordPreview={handleRecordSupporterPreview}
+        />
+      )}
 
       <ResetModal
         open={resetOpen}

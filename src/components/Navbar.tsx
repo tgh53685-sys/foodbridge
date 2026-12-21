@@ -69,9 +69,10 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const navItems: Array<{ id: AppPage['name']; label: string }> = [
     { id: 'home', label: 'Home' },
-    { id: 'find', label: `Find surplus (${availableCount})` },
-    { id: 'donate', label: 'Donate surplus' },
-    { id: 'routes', label: 'Pickup order' },
+    { id: 'find', label: `Find (${availableCount})` },
+    { id: 'donate', label: 'Donate' },
+    { id: 'campaigns', label: 'Support' },
+    { id: 'routes', label: 'Routes' },
     { id: 'impact', label: 'Impact' },
   ];
 

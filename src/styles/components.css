@@ -73,8 +73,8 @@
 .navbar-left {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-width: 0;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
 .brand-btn {
@@ -2007,7 +2007,7 @@
 /* ==========================================================================
    Responsive Breakpoints
    ========================================================================== */
-@media (max-width: 1080px) {
+@media (max-width: 1160px) {
   .nav-links,
   .btn--hide-mobile {
     display: none;

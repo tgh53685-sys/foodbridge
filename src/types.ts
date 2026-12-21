@@ -225,10 +225,70 @@ export interface NotificationItem {
   read: boolean;
 }
 
+export type CampaignCategory =
+  | 'surplus_food'
+  | 'sponsor_meal'
+  | 'money_support'
+  | 'clothing_toys'
+  | 'groceries'
+  | 'school_supplies';
+
+export type SupportKind = 'food' | 'items' | 'money';
+
+export interface CommunityCampaign {
+  id: string;
+  city: CityId;
+  category: CampaignCategory;
+  supportKind: SupportKind;
+  title: string;
+  summary: string;
+  orgName: string;
+  area: string;
+  targetLabel: string;
+  progressLabel: string;
+  progressPct: number;
+  contents: string[];
+  suggestedAmounts?: number[];
+  defaultUnitCount?: number;
+  ctaLabel: string;
+  accent: 'green' | 'lime' | 'orange' | 'sage' | 'amber' | 'teal';
+  isDemo: true;
+}
+
+export interface SupportPackage {
+  id: string;
+  category: Exclude<CampaignCategory, 'surplus_food' | 'money_support'>;
+  title: string;
+  shortDesc: string;
+  demoCostInr: number;
+  unitLabel: string;
+  includes: string[];
+  accent: 'green' | 'orange' | 'sage' | 'amber';
+  isDemo: true;
+}
+
+export interface SupporterEntry {
+  id: string;
+  city: CityId;
+  campaignId: string;
+  campaignTitle: string;
+  supportKind: SupportKind;
+  displayName: string;
+  isAnonymous: boolean;
+  showAmount: boolean;
+  amountInr?: number;
+  itemSummary?: string;
+  note?: string;
+  isUserPreview?: boolean;
+  createdAt: string;
+  isDemo: true;
+}
+
 export type AppPage =
   | { name: 'home' }
   | { name: 'find' }
   | { name: 'donate' }
+  | { name: 'campaigns'; initialCategory?: CampaignCategory | 'all' }
   | { name: 'impact' }
   | { name: 'routes' }
   | { name: 'donor-dashboard' }

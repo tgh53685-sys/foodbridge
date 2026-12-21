@@ -6,7 +6,7 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 import { IconMapPin, IconPlay, IconRefresh } from './Icons';
 
 type BeatIndex = 1 | 2 | 3 | 4 | 5;
-type HotspotKey = 'donor' | 'window' | 'recipient' | 'impact' | null;
+type HotspotKey = 'tray' | 'coin' | 'clothing' | 'school' | null;
 
 interface FoodBridgeScene3DProps {
   selectedCity: CityId;
@@ -23,12 +23,12 @@ const BEAT_SHORT: Record<BeatIndex, string> = {
 };
 
 /**
- * First-viewport interactive Three.js 3D Food-Rescue Diorama.
+ * First-viewport interactive Three.js 3D Community-Sharing & Food-Rescue Diorama.
  * Visible immediately on homepage load with gentle GPU-light motion:
  * - Donor kitchen/canteen counter with covered stainless bulk catering trays
  * - Subtle closed waste bin with a green redirect arc lifting away from waste
- * - Reusable covered steel catering tray gliding along the glowing rescue route
- * - Community kitchen/shelter hub with a welcoming dining table pad
+ * - Reusable covered steel catering tray, contribution coin, folded clothing bundle,
+ *   and school learning kit gliding softly along the arc toward a community hub
  * Zero floating vegetables, zero tiffin boxes, zero food-delivery parcel imagery.
  * Pointer tilt updates DOM styles directly via rAF (zero React re-renders).
  */
@@ -64,6 +64,11 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
     hoveredRef.current = hovered;
   }, [hovered]);
 
+  const hotspotRef = useRef<HotspotKey>(null);
+  useEffect(() => {
+    hotspotRef.current = hotspot;
+  }, [hotspot]);
+
   const tiltRafRef = useRef<number | null>(null);
   useEffect(() => {
     return () => {
@@ -87,7 +92,7 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
       case 2:
         return `Donor lists ${route.sampleServings} portions, type, area & pickup deadline.`;
       case 3:
-        return `Nearby ${route.toLabel} (${route.toArea}) finds a suitable match.`;
+        return `Nearby ${route.toLabel} (${route.toArea}) matches food & community kits.`;
       case 4:
         return `Pickup arranged and confirmed with a demo code (no real SMS).`;
       case 5:
@@ -96,32 +101,32 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
   }, [activeBeat, route]);
 
   const hotspotDetail = useMemo(() => {
-    if (hotspot === 'donor') {
+    if (hotspot === 'tray') {
       return {
-        title: `Donor · ${route.sourceType}`,
-        body: `${route.fromLabel} (${route.fromArea}) · ${route.containerLabel}`,
+        title: `Surplus-food tray · ${route.sampleCode} (demo)`,
+        body: `${route.fromLabel} (${route.fromArea}) → ${route.toLabel} · ${route.pickupWindowLabel}`,
       };
     }
-    if (hotspot === 'window') {
+    if (hotspot === 'coin') {
       return {
-        title: `Listing · ${route.sampleCode} (sample)`,
-        body: `${route.foodTypeLabel} · ${route.pickupWindowLabel}`,
+        title: `Contribution coin · Demo sponsorship`,
+        body: `Preview sponsoring a community meal or flexible support in ${cityConfig.label} — no real payment collected.`,
       };
     }
-    if (hotspot === 'recipient') {
+    if (hotspot === 'clothing') {
       return {
-        title: `Community recipient (sample)`,
-        body: `${route.toLabel} · ${route.toArea} · ${route.distanceNote}`,
+        title: `Clothing & toy bundle · Item drive (demo)`,
+        body: `Clean, gently used apparel & safe toys redirected to ${route.toArea} families — sample campaign only.`,
       };
     }
-    if (hotspot === 'impact') {
+    if (hotspot === 'school') {
       return {
-        title: `Demo rescue estimate`,
-        body: `${route.sampleServings} surplus portions (~${route.sampleWeightKg} kg) redirected from waste — illustrative only.`,
+        title: `School learning kit · Item drive (demo)`,
+        body: `Notebooks, pencils & geometry boxes shared with community learning rooms in ${cityConfig.label}.`,
       };
     }
     return null;
-  }, [hotspot, route]);
+  }, [hotspot, route, cityConfig.label]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -152,7 +157,7 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
     canvas.className = 'hero-scene-canvas';
     canvas.setAttribute(
       'aria-label',
-      `3D food rescue illustration for ${cityConfig.label}: covered catering trays redirected away from waste from a donor kitchen to a community kitchen. Click to expand full-screen story.`
+      `3D community sharing illustration for ${cityConfig.label}: covered surplus-food tray, contribution coin, folded clothing bundle, and school learning kit moving gently toward a community hub. Click to expand full-screen story.`
     );
     container.appendChild(canvas);
 
@@ -260,6 +265,93 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
 
       tray.scale.setScalar(scale);
       return tray;
+    };
+
+    const goldCoinMat = new THREE.MeshStandardMaterial({
+      color: 0xeeb238,
+      roughness: 0.28,
+      metalness: 0.58,
+      emissive: 0xc97b14,
+      emissiveIntensity: 0.14,
+    });
+    const tealBookMat = mat(0x1f6b73, 0.62);
+    const terracottaMat = mat(0xd87b52, 0.72);
+    const sageClothMat = mat(0x7ca68c, 0.78);
+    const pencilYellowMat = mat(0xf0b844, 0.52);
+
+    // Helper: Contribution coin (demo meal/flexible support)
+    const buildCoin = (scale = 1) => {
+      const group = new THREE.Group();
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.09, 28), goldCoinMat);
+      disc.rotation.x = Math.PI / 2;
+      disc.castShadow = true;
+      group.add(disc);
+      const inner = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.025, 10, 24), creamMat);
+      inner.position.z = 0.048;
+      group.add(inner);
+      const innerBack = inner.clone();
+      innerBack.position.z = -0.048;
+      group.add(innerBack);
+      const emblem = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.11, 16), orangeMat);
+      emblem.rotation.x = Math.PI / 2;
+      group.add(emblem);
+      group.scale.setScalar(scale);
+      return group;
+    };
+
+    // Helper: Folded clothing bundle tied with cream strap (item drive)
+    const buildClothingBundle = (scale = 1) => {
+      const group = new THREE.Group();
+      const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.16, 0.44), sageClothMat);
+      b1.position.y = -0.14;
+      b1.castShadow = true;
+      group.add(b1);
+      const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.15, 0.42), terracottaMat);
+      b2.position.y = 0.01;
+      b2.castShadow = true;
+      group.add(b2);
+      const b3 = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.13, 0.38), limeMat);
+      b3.position.y = 0.15;
+      b3.castShadow = true;
+      group.add(b3);
+      // Cream cloth tie ribbon + tag
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.46, 0.47), creamMat);
+      strap.position.y = 0.0;
+      group.add(strap);
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), creamMat);
+      knot.position.y = 0.25;
+      group.add(knot);
+      group.scale.setScalar(scale);
+      return group;
+    };
+
+    // Helper: School learning kit (notebook + spine + angled pencil)
+    const buildSchoolKit = (scale = 1) => {
+      const group = new THREE.Group();
+      const cover = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.62, 0.12), tealBookMat);
+      cover.castShadow = true;
+      group.add(cover);
+      const pages = new THREE.Mesh(new THREE.BoxGeometry(0.47, 0.57, 0.09), creamMat);
+      pages.position.x = 0.03;
+      group.add(pages);
+      const spine = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.625, 0.135), limeMat);
+      spine.position.x = -0.22;
+      group.add(spine);
+      // Small orange band across cover
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.535, 0.09, 0.13), orangeMat);
+      band.position.y = -0.08;
+      group.add(band);
+      // Pencil tucked at angle
+      const pencil = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.68, 10), pencilYellowMat);
+      pencil.position.set(0.18, 0.08, 0.11);
+      pencil.rotation.z = -0.38;
+      group.add(pencil);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.1, 10), woodMat);
+      tip.position.set(0.31, 0.4, 0.11);
+      tip.rotation.z = -0.38;
+      group.add(tip);
+      group.scale.setScalar(scale);
+      return group;
     };
 
     // Floating Diorama Island Base
@@ -491,9 +583,18 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
       beads.push(bead);
     }
 
-    // Centerpiece: Reusable Covered Stainless Bulk Catering Tray moving across the route
-    const heroTray = buildCateringTray(1.06);
+    // Centerpiece: Reusable Covered Stainless Bulk Catering Tray + Community Support Items
+    const heroTray = buildCateringTray(1.0);
     root.add(heroTray);
+
+    const heroCoin = buildCoin(0.76);
+    root.add(heroCoin);
+
+    const heroClothing = buildClothingBundle(0.76);
+    root.add(heroClothing);
+
+    const heroSchool = buildSchoolKit(0.74);
+    root.add(heroSchool);
 
     // Subtle glowing marker above community kitchen
     const pinGroup = new THREE.Group();
@@ -576,36 +677,69 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
       4: 0.76,
       5: 0.93,
     };
-    const targetScaleVec = new THREE.Vector3(1.06, 1.06, 1.06);
+    const targetScaleVec = new THREE.Vector3(1.0, 1.0, 1.0);
+    const tmpPos = new THREE.Vector3();
+    const tmpTan = new THREE.Vector3();
+    const tmpScale = new THREE.Vector3();
 
     const updateScene = (t: number) => {
       const targetP = beatTargetMap[activeBeatRef.current];
       smoothProgress = reducedMotion ? targetP : smoothProgress + (targetP - smoothProgress) * 0.055;
-      const p = THREE.MathUtils.clamp(smoothProgress, 0.06, 0.94);
-      const pos = arcCurve.getPointAt(p);
-      heroTray.position.copy(pos);
-      heroTray.position.y += 0.26 + (hoveredRef.current ? 0.1 : 0) + (reducedMotion ? 0 : Math.sin(t * 1.9) * 0.035);
-      const tan = arcCurve.getTangentAt(p);
-      heroTray.rotation.z = tan.y * 0.26;
+      const p = THREE.MathUtils.clamp(smoothProgress, 0.08, 0.92);
+      const activeSpot = hotspotRef.current;
+
+      // Primary centerpiece: Covered stainless surplus-food tray
+      arcCurve.getPointAt(p, tmpPos);
+      heroTray.position.copy(tmpPos);
+      heroTray.position.y += 0.28 + (hoveredRef.current ? 0.08 : 0) + (reducedMotion ? 0 : Math.sin(t * 1.9) * 0.035);
+      arcCurve.getTangentAt(p, tmpTan);
+      heroTray.rotation.z = tmpTan.y * 0.24;
       heroTray.rotation.y = reducedMotion ? 0 : Math.sin(t * 1.0) * 0.06;
 
-      const s = hoveredRef.current ? 1.1 : 1.06;
-      targetScaleVec.set(s, s, s);
+      const trayScale = activeSpot === 'tray' ? 1.16 : hoveredRef.current ? 1.06 : 1.0;
+      targetScaleVec.set(trayScale, trayScale, trayScale);
       heroTray.scale.lerp(targetScaleVec, 0.12);
+
+      // Secondary community-support items staggered gently along the arc (no clutter!)
+      const drift = reducedMotion ? 0 : Math.sin(t * 0.85) * 0.025;
+      const coinP = THREE.MathUtils.clamp(0.18 + drift, 0.08, 0.34);
+      arcCurve.getPointAt(coinP, tmpPos);
+      heroCoin.position.set(tmpPos.x, tmpPos.y + 0.32 + (reducedMotion ? 0 : Math.sin(t * 2.1 + 1.0) * 0.045), tmpPos.z + 0.28);
+      heroCoin.rotation.y = reducedMotion ? 0.3 : t * 0.95;
+      const coinScale = activeSpot === 'coin' ? 0.98 : 0.72;
+      tmpScale.set(coinScale, coinScale, coinScale);
+      heroCoin.scale.lerp(tmpScale, 0.12);
+
+      const clothP = THREE.MathUtils.clamp(0.68 - drift, 0.56, 0.82);
+      arcCurve.getPointAt(clothP, tmpPos);
+      heroClothing.position.set(tmpPos.x, tmpPos.y + 0.28 + (reducedMotion ? 0 : Math.sin(t * 1.8 + 2.2) * 0.04), tmpPos.z - 0.36);
+      heroClothing.rotation.y = reducedMotion ? -0.2 : -0.2 + Math.sin(t * 0.9) * 0.12;
+      const clothScale = activeSpot === 'clothing' ? 0.96 : 0.72;
+      tmpScale.set(clothScale, clothScale, clothScale);
+      heroClothing.scale.lerp(tmpScale, 0.12);
+
+      const schoolP = THREE.MathUtils.clamp(0.84 + drift * 0.6, 0.72, 0.92);
+      arcCurve.getPointAt(schoolP, tmpPos);
+      heroSchool.position.set(tmpPos.x, tmpPos.y + 0.32 + (reducedMotion ? 0 : Math.sin(t * 1.65 + 3.4) * 0.045), tmpPos.z + 0.36);
+      heroSchool.rotation.y = reducedMotion ? 0.28 : 0.28 + Math.sin(t * 0.8 + 0.7) * 0.12;
+      heroSchool.rotation.z = reducedMotion ? 0.08 : 0.08 + Math.sin(t * 1.2) * 0.04;
+      const schoolScale = activeSpot === 'school' ? 0.96 : 0.7;
+      tmpScale.set(schoolScale, schoolScale, schoolScale);
+      heroSchool.scale.lerp(tmpScale, 0.12);
 
       // Gentle camera framing shift matching the active beat
       const beatCamX =
         activeBeatRef.current === 1
-          ? -0.75
+          ? -0.7
           : activeBeatRef.current === 2
-          ? -0.35
+          ? -0.32
           : activeBeatRef.current === 4
-          ? 0.45
+          ? 0.42
           : activeBeatRef.current === 5
-          ? 0.2
+          ? 0.18
           : 0;
       camera.position.x += (beatCamX - camera.position.x) * 0.045;
-      camera.lookAt(camera.position.x * 0.3, 0.22, 0);
+      camera.lookAt(camera.position.x * 0.3, 0.26, 0);
 
       // Subtle route pulse & flow beads
       limeGlowMat.emissiveIntensity =
@@ -619,7 +753,8 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
 
       beads.forEach((bead, i) => {
         const bp = (i / beads.length + (reducedMotion ? 0 : t * 0.11)) % 1;
-        bead.position.copy(arcCurve.getPointAt(bp));
+        arcCurve.getPointAt(bp, tmpPos);
+        bead.position.copy(tmpPos);
         bead.scale.setScalar(0.84 + 0.2 * Math.sin(t * 2.2 + i));
       });
 
@@ -745,7 +880,7 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
             type="button"
             className="hero-fallback-3d"
             onClick={onLaunchStory}
-            aria-label={`Food rescue diagram for ${cityConfig.label}. Click to expand full-screen story.`}
+            aria-label={`Community sharing and food rescue diagram for ${cityConfig.label}. Click to expand full-screen story.`}
           >
             <div className="fallback-stage">
               <svg className="fallback-arc-svg" viewBox="0 0 320 120" aria-hidden="true">
@@ -783,11 +918,11 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
                 </svg>
               </div>
               <div className="fallback-hub">
-                <div className="fallback-hub-sub">Donor kitchen</div>
+                <div className="fallback-hub-sub">Surplus &amp; kits</div>
                 <span>{route.sourceType}</span>
               </div>
               <div className="fallback-hub fallback-hub--ngo">
-                <div className="fallback-hub-sub">Community table</div>
+                <div className="fallback-hub-sub">Community hub</div>
                 <span>{cityConfig.label} NGO</span>
               </div>
             </div>
@@ -798,12 +933,12 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
 
         {/* Interactive Hotspot Chips + Live 5-Beat Strip */}
         <div className="hero-scene-bottom-hud">
-          <div className="hero-hotspots-row" role="group" aria-label="Inspect rescue details">
+          <div className="hero-hotspots-row" role="group" aria-label="Inspect community sharing items">
             {([
-              ['donor', 'Donor'],
-              ['window', 'Pickup window'],
-              ['recipient', 'Recipient'],
-              ['impact', 'Impact (demo)'],
+              ['tray', 'Surplus tray'],
+              ['coin', 'Meal coin'],
+              ['clothing', 'Clothing'],
+              ['school', 'School kit'],
             ] as Array<[Exclude<HotspotKey, null>, string]>).map(([key, label]) => (
               <button
                 key={key}
@@ -814,7 +949,7 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
                 }}
                 aria-pressed={hotspot === key}
               >
-                <span className={`scene-dot scene-dot--${key === 'donor' ? 'donor' : key === 'recipient' ? 'ngo' : 'route'}`} />
+                <span className={`scene-dot scene-dot--${key === 'tray' ? 'donor' : key === 'coin' ? 'ngo' : 'route'}`} />
                 {label}
               </button>
             ))}
@@ -844,7 +979,7 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
       </div>
 
       <p className="hero-scene-hint">
-        Diverted away from waste toward a <strong>{cityConfig.label}</strong> community table · Sample data only (not live pickups)
+        Surplus food, meal support, clothing &amp; school kits heading to a <strong>{cityConfig.label}</strong> community hub · Demo only
       </p>
     </div>
   );

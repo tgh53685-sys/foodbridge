@@ -4,6 +4,7 @@ import './styles/tokens.css';
 import './styles/global.css';
 import './styles/components.css';
 import './styles/story.css';
+import './styles/campaigns.css';
 import App from './App.tsx';
 
 createRoot(document.getElementById('root')!).render(

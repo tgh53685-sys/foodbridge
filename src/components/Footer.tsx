@@ -35,6 +35,7 @@ export const Footer: React.FC<FooterProps> = ({ cityLabel, onNavigate, onOpenRes
             <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'home' })}>Home</button>
             <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'find' })}>Find surplus food</button>
             <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'donate' })}>Donate surplus</button>
+            <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'campaigns' })}>Campaigns &amp; kits</button>
             <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'routes' })}>Pickup order</button>
             <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'impact' })}>Impact estimates</button>
             <button type="button" className="footer-link" onClick={() => onNavigate({ name: 'donor-dashboard' })}>Donor view</button>

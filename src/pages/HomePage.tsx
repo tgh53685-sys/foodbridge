@@ -1,6 +1,23 @@
-import React, { useRef, useState } from 'react';
-import type { AppPage, CityId, Donation, NotificationItem, UserProfile } from '../types';
+import React, { useMemo, useRef, useState } from 'react';
+import type {
+  AppPage,
+  CampaignCategory,
+  CityId,
+  CommunityCampaign,
+  Donation,
+  NotificationItem,
+  SupporterEntry,
+  SupportPackage,
+  UserProfile,
+} from '../types';
 import { CITY_LIST, getCityConfig } from '../data/cities';
+import {
+  CAMPAIGN_CATEGORY_LIST,
+  CAMPAIGN_CATEGORY_META,
+  SUPPORT_KIND_LABEL,
+  SUPPORT_PACKAGES,
+  createCityCampaigns,
+} from '../data/campaigns';
 import {
   computeImpactStats,
   formatClockTime,
@@ -12,6 +29,8 @@ import { useReveal } from '../hooks/useReveal';
 import { FoodBridgeScene3D } from '../components/FoodBridgeScene3D';
 import { StoryOverlay } from '../components/StoryOverlay';
 import { DonationCard } from '../components/DonationCard';
+import { CampaignArtwork } from '../components/CampaignArtwork';
+import { CommunityThanksSection } from '../components/CommunityThanksSection';
 import {
   IconActivity,
   IconAlert,
@@ -32,9 +51,12 @@ interface HomePageProps {
   donations: Donation[];
   users: UserProfile[];
   notifications: NotificationItem[];
+  supporters: SupporterEntry[];
   onCityChange: (city: CityId) => void;
   onNavigate: (page: AppPage) => void;
   onClaim: (donation: Donation) => void;
+  onOpenCampaignSupport: (campaign: CommunityCampaign) => void;
+  onOpenPackageSupport: (pkg: SupportPackage) => void;
   onOpenNotifications: () => void;
   onOpenReset: () => void;
 }
@@ -44,13 +66,17 @@ export const HomePage: React.FC<HomePageProps> = ({
   donations,
   users,
   notifications,
+  supporters,
   onCityChange,
   onNavigate,
   onClaim,
+  onOpenCampaignSupport,
+  onOpenPackageSupport,
   onOpenNotifications,
   onOpenReset,
 }) => {
   const [storyOpen, setStoryOpen] = useState(false);
+  const [campaignFilter, setCampaignFilter] = useState<CampaignCategory | 'all'>('all');
   const launchStoryBtnRef = useRef<HTMLButtonElement | null>(null);
   const stepsReveal = useReveal<HTMLElement>();
   const impactReveal = useReveal<HTMLElement>();
@@ -58,6 +84,14 @@ export const HomePage: React.FC<HomePageProps> = ({
   const safetyReveal = useReveal<HTMLElement>();
 
   const cityConfig = getCityConfig(selectedCity);
+  const cityCampaigns = useMemo(() => createCityCampaigns(selectedCity), [selectedCity]);
+  const visibleCampaigns = useMemo(
+    () =>
+      campaignFilter === 'all'
+        ? cityCampaigns
+        : cityCampaigns.filter((c) => c.category === campaignFilter),
+    [cityCampaigns, campaignFilter]
+  );
   const stats = computeImpactStats(donations, users);
   const mealsRescued = useCountUp(stats.servingsRescued, 750, impactReveal.visible);
   const donationsShared = useCountUp(stats.totalClaimed, 700, impactReveal.visible);
@@ -420,6 +454,133 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Community Campaigns & Support Kits (Core: Food Rescue + Extra Ways to Help) */}
+      <section className="home-campaigns-wrap" aria-label="Community support campaigns">
+        <div className="container">
+          <div className="section-header" style={{ marginBottom: 18 }}>
+            <div>
+              <span className="section-kicker">Community support · {cityConfig.label} demo</span>
+              <h2 className="section-title">More ways to help nearby</h2>
+              <p className="section-subtitle">
+                Surplus food rescue stays first — and you can also preview sponsoring meals,
+                flexible demo funds, clothing &amp; toy drives, groceries, and school kits.
+              </p>
+            </div>
+            <button
+              type="button"
+              id="home-view-campaigns-btn"
+              className="btn btn--secondary"
+              onClick={() => onNavigate({ name: 'campaigns', initialCategory: campaignFilter })}
+            >
+              All campaigns &amp; kits <IconArrowRight size={16} />
+            </button>
+          </div>
+
+          <div
+            className="campaign-filter-bar"
+            role="tablist"
+            aria-label="Filter homepage community campaigns"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={campaignFilter === 'all'}
+              className={`campaign-filter-chip ${campaignFilter === 'all' ? 'is-active' : ''}`}
+              onClick={() => setCampaignFilter('all')}
+            >
+              All ({cityCampaigns.length})
+            </button>
+            {CAMPAIGN_CATEGORY_LIST.map((cat) => (
+              <button
+                key={cat.value}
+                type="button"
+                role="tab"
+                aria-selected={campaignFilter === cat.value}
+                className={`campaign-filter-chip ${campaignFilter === cat.value ? 'is-active' : ''}`}
+                onClick={() => setCampaignFilter(cat.value)}
+              >
+                {cat.shortLabel}
+              </button>
+            ))}
+          </div>
+
+          <div className="campaign-grid campaign-grid--compact" key={`${selectedCity}-home-${campaignFilter}`}>
+            {visibleCampaigns.map((cmp) => {
+              const meta = CAMPAIGN_CATEGORY_META[cmp.category];
+              return (
+                <article key={cmp.id} className={`campaign-card campaign-card--${cmp.accent}`}>
+                  <div className="campaign-card-media" style={{ background: meta.bg, minHeight: 102 }}>
+                    <div className="campaign-card-badges">
+                      <span className="support-kind-pill" style={{ background: '#fffdf8', color: meta.text, borderColor: meta.border }}>
+                        {SUPPORT_KIND_LABEL[cmp.supportKind]}
+                      </span>
+                      <span className="badge badge--code">Demo</span>
+                    </div>
+                    <CampaignArtwork category={cmp.category} size={58} />
+                  </div>
+                  <div className="campaign-card-body">
+                    <span className="campaign-cat-kicker" style={{ color: meta.text }}>
+                      {meta.shortLabel}
+                    </span>
+                    <h3 className="campaign-card-title">{cmp.title}</h3>
+                    <p className="campaign-card-desc">{cmp.summary}</p>
+                    <div className="campaign-meta-row">
+                      <IconMapPin size={13} />
+                      <span>{cmp.orgName} · {cmp.area}</span>
+                    </div>
+                    <div className="campaign-card-foot">
+                      <button
+                        type="button"
+                        className={`btn btn--sm ${cmp.supportKind === 'money' ? 'btn--orange' : 'btn--primary'}`}
+                        onClick={() =>
+                          cmp.supportKind === 'food'
+                            ? onNavigate({ name: 'donate' })
+                            : onOpenCampaignSupport(cmp)
+                        }
+                      >
+                        {cmp.ctaLabel} <IconArrowRight size={14} />
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          <div className="home-package-strip">
+            <div>
+              <strong style={{ fontSize: 'var(--text-base)', color: 'var(--forest-950)' }}>
+                Sponsor a package (demo preview)
+              </strong>
+              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-secondary)', margin: '2px 0 0' }}>
+                Meal kit (₹{SUPPORT_PACKAGES[0].demoCostInr}) · Family grocery kit (₹{SUPPORT_PACKAGES[1].demoCostInr}) ·
+                Clothing kit (₹{SUPPORT_PACKAGES[2].demoCostInr}) · Learning kit (₹{SUPPORT_PACKAGES[3].demoCostInr}) — no real charge.
+              </p>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <button
+                type="button"
+                className="btn btn--orange btn--sm"
+                onClick={() => onOpenPackageSupport(SUPPORT_PACKAGES[0])}
+              >
+                Preview meal package
+              </button>
+              <button
+                type="button"
+                className="btn btn--secondary btn--sm"
+                onClick={() => onNavigate({ name: 'campaigns' })}
+              >
+                Compare all 4 kits
+              </button>
+            </div>
+          </div>
+
+          <div style={{ marginTop: 26 }}>
+            <CommunityThanksSection selectedCity={selectedCity} supporters={supporters} compact />
           </div>
         </div>
       </section>
