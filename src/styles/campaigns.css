@@ -86,10 +86,15 @@
 .campaign-card:nth-child(5) { animation-delay: 140ms; }
 .campaign-card:nth-child(6) { animation-delay: 170ms; }
 
-.campaign-card:hover {
-  transform: translate3d(0, -4px, 0);
-  box-shadow: var(--shadow-lg);
-  border-color: var(--border-strong);
+@media (hover: hover) and (pointer: fine) {
+  .campaign-card:hover {
+    transform: perspective(950px) translate3d(0, -5px, 0) rotateX(1.6deg) rotateY(-1.1deg);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--border-strong);
+  }
+  .campaign-card:hover .campaign-card-media svg {
+    transform: translate3d(0, -3px, 0) scale(1.05);
+  }
 }
 
 .campaign-card-media {
@@ -100,6 +105,30 @@
   min-height: 116px;
   padding: 16px;
   border-bottom: 1px solid var(--border-subtle);
+  background: linear-gradient(135deg, #e7f4e9 0%, #f7f4e6 100%);
+}
+
+.campaign-card-media svg {
+  transition: transform 240ms var(--ease-out);
+}
+
+.campaign-card--green .campaign-card-media {
+  background: linear-gradient(135deg, #dff0e2 0%, #f2eedc 100%) !important;
+}
+.campaign-card--orange .campaign-card-media {
+  background: linear-gradient(135deg, #fbe2cf 0%, #f7ecdc 100%) !important;
+}
+.campaign-card--amber .campaign-card-media {
+  background: linear-gradient(135deg, #f9e9be 0%, #faf3e1 100%) !important;
+}
+.campaign-card--sage .campaign-card-media {
+  background: linear-gradient(135deg, #dcebe5 0%, #eef2e8 100%) !important;
+}
+.campaign-card--lime .campaign-card-media {
+  background: linear-gradient(135deg, #e5f3cf 0%, #f4f5e4 100%) !important;
+}
+.campaign-card--teal .campaign-card-media {
+  background: linear-gradient(135deg, #d7ecef 0%, #e9f2ee 100%) !important;
 }
 
 .campaign-card-badges {
