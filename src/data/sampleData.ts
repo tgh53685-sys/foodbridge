@@ -319,7 +319,7 @@ function createBengaluruDonations(iso: (offsetMs: number) => string): Donation[]
   return [
     {
       id: 'fb-demo-101', code: 'FB-101', city: 'bengaluru', donorId: 'u-donor-1',
-      title: 'Campus Tech Fest Veg Biryani Trays',
+      title: 'Large tray · Event veg biryani & raita',
       description: 'Aromatic vegetable biryani with cucumber raita and roasted spiced carrots from our student symposium. Stored in sealed food-grade catering trays.',
       servings: 60, weightKg: 24.5, quantityLabel: '3 large insulated trays (~24.5 kg)',
       category: 'vegetarian', vegType: 'veg', allergens: ['Dairy', 'Cashews'],
@@ -338,7 +338,7 @@ function createBengaluruDonations(iso: (offsetMs: number) => string): Donation[]
     },
     {
       id: 'fb-demo-102', code: 'FB-102', city: 'bengaluru', donorId: 'u-donor-2',
-      title: 'Warm Sourdough Loaves & Croissants',
+      title: 'Café surplus · Sourdough & croissant trays',
       description: 'End-of-day café bakery surplus arranged on covered reusable baking trays: 12 sourdough loaves, 20 croissants, and 12 oat muffins.',
       servings: 38, weightKg: 12.8, quantityLabel: '3 covered bakery trays (~12.8 kg)',
       category: 'bakery', vegType: 'veg', allergens: ['Gluten', 'Dairy', 'Eggs'],
@@ -356,7 +356,7 @@ function createBengaluruDonations(iso: (offsetMs: number) => string): Donation[]
     },
     {
       id: 'fb-demo-103', code: 'FB-103', city: 'bengaluru', donorId: 'u-donor-1',
-      title: 'Chickpea Curry & Greens Buffet Trays',
+      title: 'Canteen batch · Chickpea curry & greens trays',
       description: 'Extra canteen batch of spiced chickpea curry and steamed greens stored in covered stainless food-grade catering trays.',
       servings: 45, weightKg: 17.5, quantityLabel: '3 covered steel catering trays (~17.5 kg)',
       category: 'vegan', vegType: 'vegan', allergens: ['Sesame'],
@@ -375,7 +375,7 @@ function createBengaluruDonations(iso: (offsetMs: number) => string): Donation[]
     },
     {
       id: 'fb-demo-104', code: 'FB-104', city: 'bengaluru', donorId: 'u-donor-3',
-      title: 'Grilled Chicken Wrap Platters',
+      title: 'Event platter · Grilled chicken wraps',
       description: 'Unused conference lunch platters containing whole-wheat grilled chicken wraps, potato wedges, and sealed mustard dips. Kept chilled.',
       servings: 28, weightKg: 10.6, quantityLabel: '28 wraps + 2 side boxes (~10.6 kg)',
       category: 'meat', vegType: 'non-veg', allergens: ['Gluten', 'Mustard'],
@@ -394,8 +394,8 @@ function createBengaluruDonations(iso: (offsetMs: number) => string): Donation[]
     },
     {
       id: 'fb-demo-105', code: 'FB-105', city: 'bengaluru', donorId: 'u-donor-1',
-      title: 'Fresh Fruit Cups & Oat Muffins',
-      description: 'Crisp cut apples, orange halves, green grapes, sealed mixed-fruit cups, and lightly sweetened oat muffins from morning welcome table.',
+      title: 'Produce crate · Fresh fruit & muffin tray',
+      description: 'Whole seasonal apples, oranges, bunches of green grapes, and a parchment-lined tray of oat muffins from our morning hospitality table.',
       servings: 40, weightKg: 14.0, quantityLabel: '2 ventilated produce crates (~14 kg)',
       category: 'vegan', vegType: 'vegan', allergens: ['Gluten'],
       storageReq: 'ambient_cool', preparedAt: iso(-130 * MIN), pickupWindowStart: iso(-45 * MIN),
@@ -406,13 +406,13 @@ function createBengaluruDonations(iso: (offsetMs: number) => string): Donation[]
       donorContact: 'Kabir Sharma · +91 98220 44108 (demo)', donorVerification: 'verified',
       safetyConfirmed: true, status: 'available', lifecycleStatus: 'listed',
       lifecycleHistory: [
-        { step: 'listed', label: 'Food listed', actor: 'Civic Design Workshop', note: 'Produce crates packed separately from muffins.', timestamp: iso(-100 * MIN) },
+        { step: 'listed', label: 'Food listed', actor: 'Civic Design Workshop', note: 'Bulk produce crate kept separate from muffin tray.', timestamp: iso(-100 * MIN) },
       ],
       createdAt: iso(-100 * MIN), image: '/images/fruit_box.jpg', isDemo: true,
     },
     {
       id: 'fb-demo-106', code: 'FB-106', city: 'bengaluru', donorId: 'u-donor-1',
-      title: 'Pumpkin Soup & Soft Dinner Rolls',
+      title: 'Canteen batch · Pumpkin soup urns & rolls',
       description: 'Warm spiced roasted pumpkin vegetable soup in insulated containers paired with soft dinner rolls from tonight’s faculty reception.',
       servings: 32, weightKg: 13.4, quantityLabel: '2 insulated urns + 32 rolls (~13.4 kg)',
       category: 'vegetarian', vegType: 'veg', allergens: ['Gluten', 'Dairy'],
@@ -442,7 +442,7 @@ function createBengaluruDonations(iso: (offsetMs: number) => string): Donation[]
     },
     {
       id: 'fb-demo-107', code: 'FB-107', city: 'bengaluru', donorId: 'u-donor-1',
-      title: 'Spiced Rice & Roasted Veg Boxes',
+      title: 'Event surplus · Spiced rice & veg trays',
       description: 'Fifty surplus portions of spiced rice and roasted vegetables from an evening seminar buffet, held in covered steel-lined trays. Demo collection confirmed with Harbor Hope Shelter.',
       servings: 50, weightKg: 21.0, quantityLabel: '4 covered catering trays (~21 kg)',
       category: 'vegetarian', vegType: 'veg', allergens: ['Dairy'],
@@ -473,7 +473,7 @@ function createBengaluruDonations(iso: (offsetMs: number) => string): Donation[]
     },
     {
       id: 'fb-demo-108', code: 'FB-108', city: 'bengaluru', donorId: 'u-donor-2',
-      title: 'Morning Bakery Buns & Tea Cakes',
+      title: 'Café surplus · Buns & tea cake trays',
       description: 'Leftover breakfast buns and sliced tea cakes. Pickup deadline has ended — automatically blocked from claiming.',
       servings: 22, weightKg: 7.2, quantityLabel: '2 pastry trays (~7.2 kg)',
       category: 'bakery', vegType: 'veg', allergens: ['Gluten', 'Dairy'],
@@ -601,7 +601,7 @@ function createDelhiDonations(iso: (offsetMs: number) => string): Donation[] {
       donorContact: 'Sunita Sharma · +91 98115 30988 (demo)', donorVerification: 'verified',
       safetyConfirmed: true, status: 'claimed', lifecycleStatus: 'pickup_assigned',
       lifecycleHistory: [
-        { step: 'listed', label: 'Food listed', actor: 'Saket Campus Mess Annex', note: 'Hot flasks packed for evening pickup.', timestamp: iso(-130 * MIN) },
+        { step: 'listed', label: 'Food listed', actor: 'Saket Campus Mess Annex', note: 'Insulated thermal urns ready for evening collection.', timestamp: iso(-130 * MIN) },
         { step: 'ngo_notified', label: 'NGO notified', actor: 'Match helper', note: 'Matched with Yamuna Table NGO (sample).', timestamp: iso(-124 * MIN) },
         { step: 'accepted', label: 'Donation accepted', actor: 'Yamuna Table NGO', note: 'Claimed for evening meal distribution (demo).', timestamp: iso(-28 * MIN) },
         { step: 'pickup_assigned', label: 'Pickup assigned', actor: 'Anjali Verma', note: 'Helper Deepak assigned (demo). Demo code ready.', timestamp: iso(-22 * MIN) },
@@ -767,7 +767,7 @@ function createMumbaiDonations(iso: (offsetMs: number) => string): Donation[] {
     {
       id: 'mb-demo-106', code: 'MB-106', city: 'mumbai', donorId: 'u-mum-donor-1',
       title: 'Sweet Corn Soup & Dinner Rolls',
-      description: 'Insulated flasks of hot vegetable sweet corn soup with freshly packed soft dinner rolls from an evening hostel gathering.',
+      description: 'Insulated commercial soup urns of hot sweet corn soup alongside a covered pan of soft dinner rolls from an evening hostel canteen batch.',
       servings: 34, weightKg: 13.8, quantityLabel: '2 thermal urns + 34 rolls (~13.8 kg)',
       category: 'vegetarian', vegType: 'veg', allergens: ['Gluten', 'Dairy'],
       storageReq: 'hot_holding', preparedAt: iso(-3.5 * HOUR), pickupWindowStart: iso(-100 * MIN),
@@ -778,7 +778,7 @@ function createMumbaiDonations(iso: (offsetMs: number) => string): Donation[] {
       donorContact: 'Milind Naik · +91 98207 44012 (demo)', donorVerification: 'verified',
       safetyConfirmed: true, status: 'claimed', lifecycleStatus: 'pickup_assigned',
       lifecycleHistory: [
-        { step: 'listed', label: 'Food listed', actor: 'Matunga Hostel Mess', note: 'Hot flasks packed neatly.', timestamp: iso(-140 * MIN) },
+        { step: 'listed', label: 'Food listed', actor: 'Matunga Hostel Mess', note: 'Clamped thermal urns ready for collection.', timestamp: iso(-140 * MIN) },
         { step: 'ngo_notified', label: 'NGO notified', actor: 'Match helper', note: 'Matched with Harbourline Meal Trust (sample).', timestamp: iso(-134 * MIN) },
         { step: 'accepted', label: 'Donation accepted', actor: 'Harbourline Meal Trust', note: 'Claimed for evening meal distribution (demo).', timestamp: iso(-29 * MIN) },
         { step: 'pickup_assigned', label: 'Pickup assigned', actor: 'Pooja Sawant', note: 'Helper Sameer assigned (demo). Demo code ready.', timestamp: iso(-21 * MIN) },

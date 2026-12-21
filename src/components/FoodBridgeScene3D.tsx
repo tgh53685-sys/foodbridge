@@ -15,21 +15,22 @@ interface FoodBridgeScene3DProps {
 }
 
 const BEAT_SHORT: Record<BeatIndex, string> = {
-  1: 'Closing',
+  1: 'Surplus',
   2: 'Listed',
   3: 'Matched',
-  4: 'Collected',
-  5: 'Rescued',
+  4: 'Confirmed',
+  5: 'Impact',
 };
 
 /**
  * First-viewport interactive Three.js 3D Food-Rescue Diorama.
- * Visible immediately on homepage load (no click required to see the story):
+ * Visible immediately on homepage load with gentle GPU-light motion:
  * - Donor kitchen/canteen counter with covered stainless bulk catering trays
  * - Subtle closed waste bin with a green redirect arc lifting away from waste
- * - Reusable covered steel catering tray traveling along the glowing rescue route
+ * - Reusable covered steel catering tray gliding along the glowing rescue route
  * - Community kitchen/shelter hub with a welcoming dining table pad
  * Zero floating vegetables, zero tiffin boxes, zero food-delivery parcel imagery.
+ * Pointer tilt updates DOM styles directly via rAF (zero React re-renders).
  */
 export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
   selectedCity,
@@ -45,9 +46,7 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
   const [webglFailed, setWebglFailed] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [canHover, setCanHover] = useState(false);
-  const [tiltStyle, setTiltStyle] = useState<React.CSSProperties>({});
-  const [activeBeat, setActiveBeat] = useState<BeatIndex>(1);
-  const [paused, setPaused] = useState(false);
+  const [activeBeat, setActiveBeat] = useState<BeatIndex>(3);
   const [hotspot, setHotspot] = useState<HotspotKey>(null);
 
   const onLaunchRef = useRef(onLaunchStory);
@@ -55,7 +54,7 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
     onLaunchRef.current = onLaunchStory;
   }, [onLaunchStory]);
 
-  const activeBeatRef = useRef<BeatIndex>(1);
+  const activeBeatRef = useRef<BeatIndex>(3);
   useEffect(() => {
     activeBeatRef.current = activeBeat;
   }, [activeBeat]);
@@ -64,6 +63,13 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
   useEffect(() => {
     hoveredRef.current = hovered;
   }, [hovered]);
+
+  const tiltRafRef = useRef<number | null>(null);
+  useEffect(() => {
+    return () => {
+      if (tiltRafRef.current) cancelAnimationFrame(tiltRafRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -74,27 +80,18 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
     return () => mq.removeEventListener?.('change', sync);
   }, []);
 
-  // Gentle live 5-beat loop directly on the homepage (paused on hover, hotspot, or reduced-motion)
-  useEffect(() => {
-    if (reducedMotion || paused || hovered || hotspot) return;
-    const timer = window.setInterval(() => {
-      setActiveBeat((b) => (b >= 5 ? 1 : ((b + 1) as BeatIndex)));
-    }, 3600);
-    return () => window.clearInterval(timer);
-  }, [reducedMotion, paused, hovered, hotspot]);
-
   const beatCopy = useMemo(() => {
     switch (activeBeat) {
       case 1:
         return `${route.sourceType} has safe surplus food near closing time.`;
       case 2:
-        return `Recorded: ${route.sampleServings} portions · ${route.foodTypeLabel} · ${route.fromArea}.`;
+        return `Donor lists ${route.sampleServings} portions, type, area & pickup deadline.`;
       case 3:
-        return `Matched with ${route.toLabel} (${route.toArea}) — demo sample.`;
+        return `Nearby ${route.toLabel} (${route.toArea}) finds a suitable match.`;
       case 4:
-        return `Reusable trays collected during the pickup window (illustrative).`;
+        return `Pickup arranged and confirmed with a demo code (no real SMS).`;
       case 5:
-        return `Impact counter: +${route.sampleServings} portions (~${route.sampleWeightKg} kg) rescued (demo).`;
+        return `Demo record updated: +${route.sampleServings} portions (~${route.sampleWeightKg} kg) rescued.`;
     }
   }, [activeBeat, route]);
 
@@ -573,58 +570,60 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
 
     let smoothProgress = 0.48;
     const beatTargetMap: Record<BeatIndex, number> = {
-      1: 0.06,
-      2: 0.24,
+      1: 0.08,
+      2: 0.25,
       3: 0.48,
-      4: 0.78,
-      5: 0.94,
+      4: 0.76,
+      5: 0.93,
     };
+    const targetScaleVec = new THREE.Vector3(1.06, 1.06, 1.06);
 
     const updateScene = (t: number) => {
       const targetP = beatTargetMap[activeBeatRef.current];
-      smoothProgress = reducedMotion ? targetP : smoothProgress + (targetP - smoothProgress) * 0.045;
-      const p = THREE.MathUtils.clamp(smoothProgress, 0.05, 0.95);
+      smoothProgress = reducedMotion ? targetP : smoothProgress + (targetP - smoothProgress) * 0.055;
+      const p = THREE.MathUtils.clamp(smoothProgress, 0.06, 0.94);
       const pos = arcCurve.getPointAt(p);
       heroTray.position.copy(pos);
-      heroTray.position.y += 0.26 + (hoveredRef.current ? 0.12 : 0) + (reducedMotion ? 0 : Math.sin(t * 2.1) * 0.04);
+      heroTray.position.y += 0.26 + (hoveredRef.current ? 0.1 : 0) + (reducedMotion ? 0 : Math.sin(t * 1.9) * 0.035);
       const tan = arcCurve.getTangentAt(p);
-      heroTray.rotation.z = tan.y * 0.28;
-      heroTray.rotation.y = reducedMotion ? 0 : Math.sin(t * 1.1) * 0.07;
+      heroTray.rotation.z = tan.y * 0.26;
+      heroTray.rotation.y = reducedMotion ? 0 : Math.sin(t * 1.0) * 0.06;
 
-      const s = hoveredRef.current ? 1.12 : 1.06;
-      heroTray.scale.lerp(new THREE.Vector3(s, s, s), 0.12);
+      const s = hoveredRef.current ? 1.1 : 1.06;
+      targetScaleVec.set(s, s, s);
+      heroTray.scale.lerp(targetScaleVec, 0.12);
 
       // Gentle camera framing shift matching the active beat
       const beatCamX =
         activeBeatRef.current === 1
-          ? -0.9
+          ? -0.75
           : activeBeatRef.current === 2
-          ? -0.45
+          ? -0.35
           : activeBeatRef.current === 4
-          ? 0.55
+          ? 0.45
           : activeBeatRef.current === 5
-          ? 0.25
+          ? 0.2
           : 0;
-      camera.position.x += (beatCamX - camera.position.x) * 0.04;
-      camera.lookAt(camera.position.x * 0.35, 0.4, 0);
+      camera.position.x += (beatCamX - camera.position.x) * 0.045;
+      camera.lookAt(camera.position.x * 0.3, 0.22, 0);
 
-      // Route pulse & beads
+      // Subtle route pulse & flow beads
       limeGlowMat.emissiveIntensity =
-        activeBeatRef.current >= 3 ? 0.58 + Math.sin(t * 2.4) * 0.12 : 0.34;
-      limeHaloMat.opacity = activeBeatRef.current >= 3 ? 0.28 : 0.14;
+        activeBeatRef.current >= 3 ? 0.5 + Math.sin(t * 2.0) * 0.1 : 0.3;
+      limeHaloMat.opacity = activeBeatRef.current >= 3 ? 0.24 : 0.12;
 
-      const ringPhase = (t * 0.6) % 1;
-      pulseRing.scale.setScalar(0.92 + ringPhase * 0.4);
+      const ringPhase = (t * 0.5) % 1;
+      pulseRing.scale.setScalar(0.94 + ringPhase * 0.36);
       (pulseRing.material as THREE.MeshBasicMaterial).opacity =
-        (1 - ringPhase) * (activeBeatRef.current >= 3 ? 0.38 : 0.2);
+        (1 - ringPhase) * (activeBeatRef.current >= 3 ? 0.34 : 0.18);
 
       beads.forEach((bead, i) => {
-        const bp = (i / beads.length + (reducedMotion ? 0 : t * 0.14)) % 1;
+        const bp = (i / beads.length + (reducedMotion ? 0 : t * 0.11)) % 1;
         bead.position.copy(arcCurve.getPointAt(bp));
-        bead.scale.setScalar(0.8 + 0.28 * Math.sin(t * 2.6 + i));
+        bead.scale.setScalar(0.84 + 0.2 * Math.sin(t * 2.2 + i));
       });
 
-      pinGroup.position.y = 2.42 + (reducedMotion ? 0 : Math.sin(t * 2.1) * 0.08);
+      pinGroup.position.y = 2.42 + (reducedMotion ? 0 : Math.sin(t * 1.9) * 0.07);
       currentRotY += (targetRotY - currentRotY) * 0.08;
       currentRotX += (targetRotX - currentRotX) * 0.08;
       root.rotation.y = currentRotY;
@@ -658,15 +657,17 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
 
   const handleShellMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (reducedMotion || !canHover || !shellRef.current) return;
-    const rect = shellRef.current.getBoundingClientRect();
+    const el = shellRef.current;
+    const rect = el.getBoundingClientRect();
     const px = (e.clientX - rect.left) / Math.max(rect.width, 1);
     const py = (e.clientY - rect.top) / Math.max(rect.height, 1);
-    const ry = (px - 0.5) * 7;
-    const rx = (0.5 - py) * 5;
-    setTiltStyle({
-      transform: `perspective(1200px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-2px)`,
-      ['--sheen-x' as string]: `${Math.round(px * 100)}%`,
-      ['--sheen-y' as string]: `${Math.round(py * 100)}%`,
+    const ry = (px - 0.5) * 6;
+    const rx = (0.5 - py) * 4.5;
+    if (tiltRafRef.current) cancelAnimationFrame(tiltRafRef.current);
+    tiltRafRef.current = requestAnimationFrame(() => {
+      el.style.transform = `perspective(1200px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-2px)`;
+      el.style.setProperty('--sheen-x', `${Math.round(px * 100)}%`);
+      el.style.setProperty('--sheen-y', `${Math.round(py * 100)}%`);
     });
   };
 
@@ -674,13 +675,13 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
     <div className="hero-scene-wrap">
       <div
         ref={shellRef}
-        className={`hero-scene-shell ${hovered ? 'is-hovered' : ''}`}
-        style={tiltStyle}
+        className={`hero-scene-shell hero-scene-shell--pastel ${hovered ? 'is-hovered' : ''}`}
         onPointerEnter={() => setHovered(true)}
         onPointerMove={handleShellMove}
         onPointerLeave={() => {
           setHovered(false);
-          setTiltStyle({});
+          if (tiltRafRef.current) cancelAnimationFrame(tiltRafRef.current);
+          if (shellRef.current) shellRef.current.style.transform = '';
         }}
       >
         <div className="hero-scene-sheen" aria-hidden="true" />
@@ -689,7 +690,7 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
         <div className="hero-scene-hud-top">
           <span className="hero-city-pill">
             <IconMapPin size={12} />
-            {cityConfig.label} · Demo data
+            Surplus rescued · {cityConfig.label} demo
           </span>
           <div style={{ display: 'flex', gap: 6, pointerEvents: 'auto' }}>
             <button
@@ -698,11 +699,10 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
               className="hero-mini-icon-btn"
               onClick={() => {
                 setHotspot(null);
-                setPaused(false);
                 setActiveBeat(1);
               }}
-              aria-label="Replay homepage food rescue animation"
-              title="Replay 5-stage preview"
+              aria-label="Reset homepage preview to step 1"
+              title="Replay from step 1"
             >
               <IconRefresh size={13} />
             </button>
@@ -712,12 +712,12 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
               id="launch-story-btn"
               className="hero-play-pill"
               onClick={onLaunchStory}
-              aria-label={`Expand full-screen 5-stage food rescue story for ${cityConfig.label}`}
+              aria-label={`Expand full-screen 5-step food rescue story for ${cityConfig.label}`}
             >
               <span className="hero-play-dot" aria-hidden="true">
                 <IconPlay size={11} />
               </span>
-              Expand story
+              Full story
             </button>
           </div>
         </div>
@@ -811,7 +811,6 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
                 className={`scene-tag scene-tag--btn ${hotspot === key ? 'is-active' : ''}`}
                 onClick={() => {
                   setHotspot((prev) => (prev === key ? null : key));
-                  setPaused(true);
                 }}
                 aria-pressed={hotspot === key}
               >
@@ -821,14 +820,13 @@ export const FoodBridgeScene3D: React.FC<FoodBridgeScene3DProps> = ({
             ))}
           </div>
 
-          <div className="hero-beats-bar" role="group" aria-label="Live 5-stage food rescue preview">
+          <div className="hero-beats-bar" role="group" aria-label="5-step food rescue preview">
             {([1, 2, 3, 4, 5] as BeatIndex[]).map((num) => (
               <button
                 key={num}
                 type="button"
                 className={`hero-beat-pill ${activeBeat === num ? 'is-active' : ''}`}
                 onClick={() => {
-                  setPaused(true);
                   setHotspot(null);
                   setActiveBeat(num);
                 }}

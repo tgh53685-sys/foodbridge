@@ -145,7 +145,7 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
   const validate = () => {
     const next: Record<string, string> = {};
     if (title.trim().length < 4) next.title = 'Enter a short food name (at least 4 characters).';
-    if (description.trim().length < 10) next.description = 'Add a short description (what food and how it is packed).';
+    if (description.trim().length < 10) next.description = 'Add a short description (what surplus food and which covered containers/trays).';
     const nServ = Number(servings);
     if (!Number.isFinite(nServ) || nServ < 1 || nServ > 2000) next.servings = 'Enter servings between 1 and 2,000.';
     if (!deadline || new Date(deadline).getTime() <= Date.now() + 5 * 60 * 1000) {
@@ -307,12 +307,12 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
             <div className="field">
               <label htmlFor="donate-description" className="field-label">
                 Short description *
-                <span className="field-hint">What is inside and how is it packed?</span>
+                <span className="field-hint">What surplus food and which covered trays or containers?</span>
               </label>
               <textarea
                 id="donate-description"
                 className="field-textarea"
-                placeholder="e.g., Fresh rice and curry packed in 2 sealed trays from our lunch event."
+                placeholder="e.g., Extra vegetable pulao and raita held in 2 covered steel catering trays from our afternoon canteen batch."
                 value={description}
                 onChange={(e) => { setDescription(e.target.value); clearError('description'); }}
                 aria-invalid={Boolean(errors.description)}

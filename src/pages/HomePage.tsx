@@ -59,10 +59,10 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   const cityConfig = getCityConfig(selectedCity);
   const stats = computeImpactStats(donations, users);
-  const mealsRescued = useCountUp(stats.servingsRescued);
-  const donationsShared = useCountUp(stats.totalClaimed);
-  const handoffsConfirmed = useCountUp(stats.totalVerified);
-  const sampleOrgs = useCountUp(stats.activeNgos + stats.activeDonors);
+  const mealsRescued = useCountUp(stats.servingsRescued, 750, impactReveal.visible);
+  const donationsShared = useCountUp(stats.totalClaimed, 700, impactReveal.visible);
+  const handoffsConfirmed = useCountUp(stats.totalCollected, 700, impactReveal.visible);
+  const sampleOrgs = useCountUp(stats.activeNgos + stats.activeDonors, 650, impactReveal.visible);
 
   const featuredDonations = donations
     .filter((d) => getEffectiveStatus(d) === 'available')
@@ -161,6 +161,29 @@ export const HomePage: React.FC<HomePageProps> = ({
             onLaunchStory={() => setStoryOpen(true)}
             launchButtonRef={launchStoryBtnRef}
           />
+        </div>
+      </section>
+
+      {/* Inline Demo Communities Bar (inspired by example layout) */}
+      <section className="section--tight" style={{ paddingBlock: '8px 18px' }} aria-label="Explore demo communities">
+        <div className="container">
+          <div className="city-bar-inline">
+            <span className="city-bar-inline-label">Explore demo communities</span>
+            <div className="city-bar-pills" role="group" aria-label="Switch demo city">
+              {CITY_LIST.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  className={`city-pill-btn ${selectedCity === c.id ? 'is-active' : ''}`}
+                  onClick={() => onCityChange(c.id)}
+                  aria-pressed={selectedCity === c.id}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
+            <span className="city-bar-inline-note">Three cities · sample data only</span>
+          </div>
         </div>
       </section>
 
@@ -342,6 +365,62 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
             </div>
           )}
+        </div>
+      </section>
+
+      {/* Local Handoff · Demo Route Preview (inspired by example screenshot) */}
+      <section className="section--tight" aria-label="Sample local rescue route">
+        <div className="container">
+          <div className="rescue-route-preview">
+            <div className="rescue-route-head">
+              <div>
+                <span className="section-kicker" style={{ marginBottom: 4 }}>Local handoff · Demo route</span>
+                <h2 style={{ fontSize: 'var(--text-2xl)' }}>Shorter routes, faster rescues.</h2>
+                <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-secondary)', marginTop: 4 }}>
+                  A sample pickup connects a nearby {cityConfig.label} kitchen with a community organisation.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn btn--secondary btn--sm"
+                onClick={() => onNavigate({ name: 'routes' })}
+              >
+                {cityConfig.label} · sample route <IconArrowRight size={14} />
+              </button>
+            </div>
+
+            <div className="rescue-route-track-card">
+              <div className="rescue-endpoint">
+                <span className="rescue-endpoint-icon rescue-endpoint-icon--donor">
+                  <IconBox size={20} />
+                </span>
+                <div>
+                  <strong>Surplus ready</strong>
+                  <span>{cityConfig.storyRoute.fromLabel} · {cityConfig.storyRoute.fromArea}</span>
+                </div>
+              </div>
+
+              <div className="rescue-line-wrap" aria-hidden="true">
+                <div className="rescue-line-track">
+                  <div className="rescue-dashed-line" />
+                  <span className="rescue-moving-marker" />
+                </div>
+                <span className="rescue-distance-pill">
+                  {cityConfig.storyRoute.distanceNote} · pickup window open
+                </span>
+              </div>
+
+              <div className="rescue-endpoint rescue-endpoint--end">
+                <span className="rescue-endpoint-icon rescue-endpoint-icon--ngo">
+                  <IconShield size={20} />
+                </span>
+                <div>
+                  <strong>Community partner</strong>
+                  <span>{cityConfig.storyRoute.toLabel} (sample NGO)</span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 

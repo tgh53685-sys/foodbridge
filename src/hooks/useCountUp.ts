@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from './useReducedMotion';
 
-export function useCountUp(target: number, durationMs = 700): number {
+export function useCountUp(target: number, durationMs = 700, enabled = true): number {
   const reduced = useReducedMotion();
   const [value, setValue] = useState(reduced ? target : 0);
   const prevTargetRef = useRef(0);
 
   useEffect(() => {
+    if (!enabled) return;
     if (reduced) {
       setValue(target);
       prevTargetRef.current = target;
@@ -39,7 +40,7 @@ export function useCountUp(target: number, durationMs = 700): number {
 
     frameId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frameId);
-  }, [target, durationMs, reduced]);
+  }, [target, durationMs, reduced, enabled]);
 
-  return value;
+  return reduced ? target : value;
 }

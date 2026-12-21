@@ -24,11 +24,11 @@ interface StoryOverlayProps {
 }
 
 const STAGE_LABELS: Record<StoryStage, string> = {
-  1: 'Closing time',
-  2: 'Recorded',
+  1: 'Surplus',
+  2: 'Listed',
   3: 'Matched',
-  4: 'Collected',
-  5: 'Rescued',
+  4: 'Confirmed',
+  5: 'Impact',
 };
 
 const CitySkyline: React.FC<{ style: 'bengaluru' | 'delhi' | 'mumbai' }> = ({ style }) => {
@@ -140,7 +140,7 @@ export const StoryOverlay: React.FC<StoryOverlayProps> = ({
 
   useEffect(() => {
     if (!open || !autoPlay) return;
-    const delay = reducedMotion ? 2200 : stage === 4 ? 3200 : 2800;
+    const delay = reducedMotion ? 2600 : 4500;
     const timer = window.setTimeout(() => {
       setStage((s) => {
         if (s < 5) return (s + 1) as StoryStage;
@@ -155,33 +155,33 @@ export const StoryOverlay: React.FC<StoryOverlayProps> = ({
     switch (stage) {
       case 1:
         return {
-          kicker: `Stage 1 of 5 · ${cityConfig.label}`,
-          title: 'Safe surplus food remains near closing time.',
-          desc: `${route.fromLabel} (${route.fromArea}) has ${route.containerLabel} left over from a ${route.sourceType.toLowerCase()}. Donors remain responsible for food safety before sharing.`,
+          kicker: `Step 1 of 5 · ${cityConfig.label}`,
+          title: 'A café, canteen, restaurant, or event has surplus food.',
+          desc: `${route.fromLabel} (${route.fromArea}) sets aside ${route.containerLabel}. Donors handle safety checks.`,
         };
       case 2:
         return {
-          kicker: `Stage 2 of 5 · Recorded on FoodBridge`,
-          title: 'Surplus details are logged clearly for pickup.',
-          desc: `FoodBridge records ${route.sampleServings} portions (~${route.sampleWeightKg} kg), food type (${route.foodTypeLabel}), allergens, pickup deadline, and neighbourhood.`,
+          kicker: `Step 2 of 5 · Donor Listing`,
+          title: 'The donor lists its type, quantity, area, and deadline.',
+          desc: `${route.sampleServings} portions (~${route.sampleWeightKg} kg), ${route.foodTypeLabel}, and ${route.pickupWindowLabel.toLowerCase()}.`,
         };
       case 3:
         return {
-          kicker: `Stage 3 of 5 · Suitable Match`,
-          title: 'A nearby NGO or community kitchen sees a fit.',
-          desc: `${route.toLabel} (${route.toArea}) matches by distance (${route.distanceNote}), dietary acceptance, capacity, and pickup window. Donor contacts stay hidden until claimed.`,
+          kicker: `Step 3 of 5 · NGO Match`,
+          title: 'A nearby NGO or community organisation finds a suitable match.',
+          desc: `${route.toLabel} (${route.toArea}) checks distance, dietary fit, capacity, and timing — contacts unlock after claiming.`,
         };
       case 4:
         return {
-          kicker: `Stage 4 of 5 · Pickup Window Collection`,
-          title: 'Reusable containers are collected during the window.',
-          desc: `Food moves respectfully from the donor counter to the community kitchen table — not via a food-ordering or delivery service. A demo pickup code records the handoff.`,
+          kicker: `Step 4 of 5 · Pickup Confirmed`,
+          title: 'The pickup is arranged and confirmed.',
+          desc: `Collection happens during the pickup window with a demo pickup code (no real SMS sent).`,
         };
       case 5:
         return {
-          kicker: `Stage 5 of 5 · Demo Rescue Estimate`,
-          title: 'Impact counter shows food rescued from waste.',
-          desc: `${route.corridorNote}. All figures, organisations, alerts, and routes in this prototype are sample/demo data.`,
+          kicker: `Step 5 of 5 · Demo Impact`,
+          title: 'The donation reaches the organisation and the demo record updates.',
+          desc: `${route.corridorNote}. Sample data only — not a live service or verified impact.`,
         };
     }
   }, [stage, cityConfig.label, route]);
@@ -372,9 +372,9 @@ export const StoryOverlay: React.FC<StoryOverlayProps> = ({
                 className="story-route-bloom"
                 d="M 72 200 Q 320 -35 568 200"
                 stroke="#9be550"
-                strokeWidth="16"
+                strokeOpacity="0.26"
+                strokeWidth="15"
                 strokeLinecap="round"
-                style={{ filter: 'blur(9px)' }}
               />
               <path
                 className="story-route-core"
