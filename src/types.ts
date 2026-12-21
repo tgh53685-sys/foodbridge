@@ -226,12 +226,12 @@ export interface NotificationItem {
 }
 
 export type CampaignCategory =
-  | 'surplus_food'
-  | 'sponsor_meal'
-  | 'money_support'
+  | 'food_relief'
+  | 'money_donations'
   | 'clothing_toys'
   | 'groceries'
-  | 'school_supplies';
+  | 'education'
+  | 'health_community';
 
 export type SupportKind = 'food' | 'items' | 'money';
 
@@ -242,12 +242,15 @@ export interface CommunityCampaign {
   supportKind: SupportKind;
   title: string;
   summary: string;
+  fullStory: string;
   orgName: string;
   area: string;
   targetLabel: string;
   progressLabel: string;
   progressPct: number;
   contents: string[];
+  coordinationSteps: string[];
+  demoUpdate: string;
   suggestedAmounts?: number[];
   defaultUnitCount?: number;
   ctaLabel: string;
@@ -257,15 +260,17 @@ export interface CommunityCampaign {
 
 export interface SupportPackage {
   id: string;
-  category: Exclude<CampaignCategory, 'surplus_food' | 'money_support'>;
+  category: Exclude<CampaignCategory, 'money_donations'>;
   title: string;
   shortDesc: string;
   demoCostInr: number;
   unitLabel: string;
   includes: string[];
-  accent: 'green' | 'orange' | 'sage' | 'amber';
+  accent: 'green' | 'orange' | 'sage' | 'amber' | 'teal';
   isDemo: true;
 }
+
+export type SpotlightTag = 'campaign_sponsor' | 'impact_partner';
 
 export interface SupporterEntry {
   id: string;
@@ -279,8 +284,45 @@ export interface SupporterEntry {
   amountInr?: number;
   itemSummary?: string;
   note?: string;
+  spotlightTag?: SpotlightTag;
   isUserPreview?: boolean;
   createdAt: string;
+  isDemo: true;
+}
+
+export interface VolunteerOpportunity {
+  id: string;
+  city: CityId;
+  title: string;
+  category: CampaignCategory;
+  area: string;
+  schedule: string;
+  commitment: string;
+  summary: string;
+  tasks: string[];
+  spotsDemo: string;
+  isDemo: true;
+}
+
+export interface VolunteerInterest {
+  id: string;
+  city: CityId;
+  opportunityId: string;
+  opportunityTitle: string;
+  name: string;
+  availability: string;
+  note?: string;
+  createdAt: string;
+}
+
+export interface CommunityStory {
+  id: string;
+  city: CityId;
+  category: CampaignCategory;
+  dateLabel: string;
+  title: string;
+  excerpt: string;
+  area: string;
   isDemo: true;
 }
 
@@ -289,6 +331,8 @@ export type AppPage =
   | { name: 'find' }
   | { name: 'donate' }
   | { name: 'campaigns'; initialCategory?: CampaignCategory | 'all' }
+  | { name: 'campaign-detail'; id: string }
+  | { name: 'volunteer' }
   | { name: 'impact' }
   | { name: 'routes' }
   | { name: 'donor-dashboard' }

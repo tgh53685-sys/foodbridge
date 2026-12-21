@@ -17,11 +17,11 @@ import {
   createSampleUsers,
 } from '../data/sampleData';
 
-const CITY_PREF_KEY = 'foodbridge_selected_city_v1';
-const LEGACY_KEY_BLR = 'foodbridge_platform_v3';
+const CITY_PREF_KEY = 'saath_selected_city_v1';
+const LEGACY_KEY_BLR = 'saath_platform_legacy';
 
 function snapshotKey(city: CityId): string {
-  return `foodbridge_platform_v4_${city}`;
+  return `saath_platform_v1_${city}`;
 }
 
 export interface LocalSnapshot {

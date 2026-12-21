@@ -5,43 +5,39 @@ import type {
   CityId,
   CommunityCampaign,
   Donation,
-  NotificationItem,
   SupporterEntry,
   SupportPackage,
   UserProfile,
+  VolunteerOpportunity,
 } from '../types';
 import { CITY_LIST, getCityConfig } from '../data/cities';
 import {
   CAMPAIGN_CATEGORY_LIST,
   CAMPAIGN_CATEGORY_META,
+  FUND_ALLOCATION_DEMO,
+  SAATH_FAQS,
   SUPPORT_KIND_LABEL,
   SUPPORT_PACKAGES,
   createCityCampaigns,
+  createCommunityStories,
+  createVolunteerOpportunities,
 } from '../data/campaigns';
-import {
-  computeImpactStats,
-  formatClockTime,
-  formatRelativeTime,
-  getEffectiveStatus,
-} from '../utils/format';
+import { computeImpactStats } from '../utils/format';
 import { useCountUp } from '../hooks/useCountUp';
 import { useReveal } from '../hooks/useReveal';
-import { FoodBridgeScene3D } from '../components/FoodBridgeScene3D';
+import { SaathHubScene3D } from '../components/SaathHubScene3D';
 import { StoryOverlay } from '../components/StoryOverlay';
-import { DonationCard } from '../components/DonationCard';
 import { CampaignArtwork } from '../components/CampaignArtwork';
 import { CommunityThanksSection } from '../components/CommunityThanksSection';
 import {
-  IconActivity,
-  IconAlert,
   IconArrowRight,
   IconBox,
+  IconCalendar,
   IconCheckCircle,
-  IconKey,
+  IconHeart,
+  IconMail,
   IconMapPin,
-  IconRefresh,
   IconRoute,
-  IconSearch,
   IconShield,
   IconUsers,
 } from '../components/Icons';
@@ -50,38 +46,36 @@ interface HomePageProps {
   selectedCity: CityId;
   donations: Donation[];
   users: UserProfile[];
-  notifications: NotificationItem[];
   supporters: SupporterEntry[];
   onCityChange: (city: CityId) => void;
   onNavigate: (page: AppPage) => void;
-  onClaim: (donation: Donation) => void;
-  onOpenCampaignSupport: (campaign: CommunityCampaign) => void;
+  onQuickDonate: () => void;
+  onOpenCampaignSupport: (campaign: CommunityCampaign, mode?: 'default' | 'money') => void;
   onOpenPackageSupport: (pkg: SupportPackage) => void;
-  onOpenNotifications: () => void;
-  onOpenReset: () => void;
+  onOpenVolunteerModal: (opp: VolunteerOpportunity) => void;
 }
 
 export const HomePage: React.FC<HomePageProps> = ({
   selectedCity,
   donations,
   users,
-  notifications,
   supporters,
   onCityChange,
   onNavigate,
-  onClaim,
+  onQuickDonate,
   onOpenCampaignSupport,
   onOpenPackageSupport,
-  onOpenNotifications,
-  onOpenReset,
+  onOpenVolunteerModal,
 }) => {
   const [storyOpen, setStoryOpen] = useState(false);
   const [campaignFilter, setCampaignFilter] = useState<CampaignCategory | 'all'>('all');
   const launchStoryBtnRef = useRef<HTMLButtonElement | null>(null);
-  const stepsReveal = useReveal<HTMLElement>();
+
+  const aboutReveal = useReveal<HTMLElement>();
+  const campaignsReveal = useReveal<HTMLElement>();
   const impactReveal = useReveal<HTMLElement>();
-  const featuredReveal = useReveal<HTMLElement>();
-  const safetyReveal = useReveal<HTMLElement>();
+  const volReveal = useReveal<HTMLElement>();
+  const storiesReveal = useReveal<HTMLElement>();
 
   const cityConfig = getCityConfig(selectedCity);
   const cityCampaigns = useMemo(() => createCityCampaigns(selectedCity), [selectedCity]);
@@ -92,105 +86,86 @@ export const HomePage: React.FC<HomePageProps> = ({
         : cityCampaigns.filter((c) => c.category === campaignFilter),
     [cityCampaigns, campaignFilter]
   );
+  const volunteerRoles = useMemo(() => createVolunteerOpportunities(selectedCity), [selectedCity]);
+  const stories = useMemo(() => createCommunityStories(selectedCity), [selectedCity]);
+
   const stats = computeImpactStats(donations, users);
-  const mealsRescued = useCountUp(stats.servingsRescued, 750, impactReveal.visible);
-  const donationsShared = useCountUp(stats.totalClaimed, 700, impactReveal.visible);
-  const handoffsConfirmed = useCountUp(stats.totalCollected, 700, impactReveal.visible);
-  const sampleOrgs = useCountUp(stats.activeNgos + stats.activeDonors, 650, impactReveal.visible);
-
-  const featuredDonations = donations
-    .filter((d) => getEffectiveStatus(d) === 'available')
-    .sort((a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime())
-    .slice(0, 3);
-
-  const pendingOtpListing = donations.find(
-    (d) => d.status === 'claimed' && d.claim && !d.claim.otpVerified
-  );
+  const sampleServings = useCountUp(stats.servingsRescued, 750, impactReveal.visible);
+  const sampleKits = useCountUp(214, 720, impactReveal.visible);
+  const sampleDrives = useCountUp(6, 600, impactReveal.visible);
+  const sampleVolunteers = useCountUp(48, 700, impactReveal.visible);
 
   return (
     <div className="page-transition">
-      {/* Hero Section — Obvious in under 1 minute */}
+      {/* 1. HERO — Clear NGO mission, 4 visible actions & interactive 3D community hub */}
       <section className="hero">
         <div className="container hero-grid">
           <div className="hero-copy">
             <div className="hero-city-tag" role="status">
               <IconMapPin size={14} />
               <span>
-                Based in Bengaluru · Showing <strong>{cityConfig.label}</strong> sample data
+                <strong>SAATH</strong> · Community Support Network · {cityConfig.label} demo
               </span>
             </div>
-            <h1 className="hero-title">Good food deserves another destination.</h1>
+
+            <h1 className="hero-title">Standing together for every neighbourhood.</h1>
             <p className="hero-desc">
-              FoodBridge helps cafés, restaurants, college canteens, and event
-              organisers donate safe surplus food to nearby NGOs, shelters, and
-              community kitchens. This is a food rescue coordination platform —
-              not a tiffin, food-ordering, or delivery service.
+              SAATH brings neighbours, local groups, and volunteers together to support
+              community campaigns — from food relief and dry groceries to clothing drives,
+              school supplies, wellness programmes, and volunteering. All data shown is
+              fictional demo content.
             </p>
 
-            {/* Clear "Try the demo" path with two choices */}
-            <div className="try-demo-box" aria-label="Try the demo">
-              <div className="try-demo-label">Try the demo — pick a role</div>
-              <div className="try-demo-grid">
-                <button
-                  type="button"
-                  id="hero-donor-btn"
-                  className="role-choice-card role-choice-card--donor"
-                  onClick={() => onNavigate({ name: 'donate' })}
-                >
-                  <span className="role-choice-title">
-                    I’m a donor <IconArrowRight size={17} />
-                  </span>
-                  <span className="role-choice-sub">
-                    Record extra trays with portions, allergens &amp; pickup deadline
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  id="hero-ngo-btn"
-                  className="role-choice-card role-choice-card--ngo"
-                  onClick={() => onNavigate({ name: 'find' })}
-                >
-                  <span className="role-choice-title">
-                    I’m an NGO / kitchen <IconArrowRight size={17} />
-                  </span>
-                  <span className="role-choice-sub">
-                    Browse surplus food, see match fit &amp; arrange collection
-                  </span>
-                </button>
-              </div>
-            </div>
-
-            <div className="hero-secondary-actions">
-              {pendingOtpListing && (
-                <button
-                  type="button"
-                  className="hero-otp-shortcut"
-                  onClick={() => onNavigate({ name: 'detail', id: pendingOtpListing.id })}
-                >
-                  <IconKey size={15} />
-                  <span>
-                    Try demo pickup code on <strong>{pendingOtpListing.code}</strong> →
-                  </span>
-                </button>
-              )}
+            {/* 4 Visible Primary Actions */}
+            <div className="hero-cta-row">
               <button
                 type="button"
-                className="btn btn--ghost btn--sm"
-                onClick={() => onNavigate({ name: 'auth' })}
+                id="hero-donate-now-btn"
+                className="btn btn--coral"
+                onClick={onQuickDonate}
               >
-                <IconUsers size={15} />
-                Open role &amp; admin views
+                <IconHeart size={16} />
+                Donate now
+              </button>
+              <button
+                type="button"
+                id="hero-explore-campaigns-btn"
+                className="btn btn--primary"
+                onClick={() => onNavigate({ name: 'campaigns', initialCategory: 'all' })}
+              >
+                Explore campaigns
+                <IconArrowRight size={16} />
+              </button>
+              <button
+                type="button"
+                id="hero-volunteer-btn"
+                className="btn btn--secondary"
+                onClick={() => onNavigate({ name: 'volunteer' })}
+              >
+                <IconUsers size={16} />
+                Become a volunteer
+              </button>
+              <button
+                type="button"
+                id="hero-impact-btn"
+                className="btn btn--ghost"
+                onClick={() => {
+                  const el = document.getElementById('community-impact-section');
+                  if (el) el.scrollIntoView({ behavior: 'smooth' });
+                  else onNavigate({ name: 'impact' });
+                }}
+              >
+                See the impact →
               </button>
             </div>
 
             <p className="hero-trust-note">
               <IconShield size={15} />
-              FoodBridge does not inspect, certify, or guarantee food safety. Donors follow local rules.
+              Prototype demo only — no real payments, tax receipts, or verified NGO partnerships.
             </p>
           </div>
 
-          <FoodBridgeScene3D
+          <SaathHubScene3D
             selectedCity={selectedCity}
             onLaunchStory={() => setStoryOpen(true)}
             launchButtonRef={launchStoryBtnRef}
@@ -198,11 +173,11 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       </section>
 
-      {/* Inline Demo Communities Bar (inspired by example layout) */}
-      <section className="section--tight" style={{ paddingBlock: '8px 18px' }} aria-label="Explore demo communities">
+      {/* Inline Demo Communities Bar */}
+      <section className="section--tight" style={{ paddingBlock: '6px 18px' }} aria-label="Explore demo communities">
         <div className="container">
           <div className="city-bar-inline">
-            <span className="city-bar-inline-label">Explore demo communities</span>
+            <span className="city-bar-inline-label">Choose demo city</span>
             <div className="city-bar-pills" role="group" aria-label="Switch demo city">
               {CITY_LIST.map((c) => (
                 <button
@@ -216,275 +191,76 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </button>
               ))}
             </div>
-            <span className="city-bar-inline-note">Three cities · sample data only</span>
+            <span className="city-bar-inline-note">Updates sample campaigns, stories &amp; supporters</span>
           </div>
         </div>
       </section>
 
-      {/* Simple 3-step Main Demo Flow */}
+      {/* 2. ABOUT SAATH & MISSION */}
       <section
-        ref={stepsReveal.ref}
-        className={`section--tight reveal ${stepsReveal.visible ? 'is-visible' : ''}`}
-        aria-label="Main demo flow"
+        ref={aboutReveal.ref}
+        className={`section--tight reveal ${aboutReveal.visible ? 'is-visible' : ''}`}
+        aria-label="About SAATH"
       >
         <div className="container">
-          <div className="steps-grid">
-            <article className={`step-card reveal reveal-d1 ${stepsReveal.visible ? 'is-visible' : ''}`}>
-              <div className="step-icon-3d step-icon-3d--green">
-                <IconBox size={24} />
-              </div>
-              <div className="step-num">STEP 1</div>
-              <h2 className="step-title">Donor records surplus</h2>
-              <p className="step-desc">
-                Log bulk catering trays or extra event food with servings,
-                veg/non-veg type, allergens, pickup window, and neighbourhood.
-                Contacts stay hidden until claimed.
+          <div className="saath-about-wrap">
+            <div className="saath-about-copy">
+              <span className="section-kicker">About SAATH</span>
+              <h2 className="section-title">One trusted network for everyday community care</h2>
+              <p className="section-subtitle" style={{ marginTop: 10 }}>
+                “Saath” means <em>together</em>. Rather than acting like a food-delivery app or
+                ecommerce store, SAATH is designed as a transparent community-support platform
+                where food relief stands beside groceries, education kits, clothing drives,
+                health programmes, and hands-on volunteering.
               </p>
-            </article>
-
-            <article className={`step-card reveal reveal-d2 ${stepsReveal.visible ? 'is-visible' : ''}`}>
-              <div className="step-icon-3d step-icon-3d--cream">
-                <IconSearch size={24} />
-              </div>
-              <div className="step-num">STEP 2</div>
-              <h2 className="step-title">NGO matches &amp; claims</h2>
-              <p className="step-desc">
-                Nearby shelters and community kitchens compare distance, diet,
-                capacity, and deadline — then claim suitable surplus to unlock
-                pickup details.
-              </p>
-            </article>
-
-            <article className={`step-card reveal reveal-d3 ${stepsReveal.visible ? 'is-visible' : ''}`}>
-              <div className="step-icon-3d step-icon-3d--orange">
-                <IconRoute size={24} />
-              </div>
-              <div className="step-num">STEP 3</div>
-              <h2 className="step-title">Collected &amp; logged</h2>
-              <p className="step-desc">
-                Confirm the simulated handoff with a demo pickup code (no real
-                SMS sent). Listing status and demo food-waste estimates update
-                immediately.
-              </p>
-            </article>
+            </div>
+            <div className="saath-pillars-grid">
+              <article className="saath-pillar-card">
+                <span className="saath-pillar-num">01</span>
+                <h3>Dignity first</h3>
+                <p>Clean sorted items, respectful copy, and zero exploitative imagery of people in need.</p>
+              </article>
+              <article className="saath-pillar-card">
+                <span className="saath-pillar-num">02</span>
+                <h3>Privacy by default</h3>
+                <p>Donors stay anonymous unless they explicitly opt in. No private details are ever shown.</p>
+              </article>
+              <article className="saath-pillar-card">
+                <span className="saath-pillar-num">03</span>
+                <h3>Honest transparency</h3>
+                <p>Every sample listing, goal, story, and impact figure is clearly labelled as demo data.</p>
+              </article>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Clearly Labeled Demo Impact Strip */}
+      {/* 3. CURRENT CAMPAIGNS (6 Categories + Filter Tabs + Detail View) */}
       <section
-        ref={impactReveal.ref}
-        className={`section--tight reveal ${impactReveal.visible ? 'is-visible' : ''}`}
-        aria-label="Demo impact snapshot"
+        ref={campaignsReveal.ref}
+        className={`home-campaigns-wrap reveal ${campaignsReveal.visible ? 'is-visible' : ''}`}
+        aria-label="Current community campaigns"
       >
-        <div className="container">
-          <div className="impact-strip">
-            <div className="impact-strip-top">
-              <span className="impact-strip-label">Demo rescue snapshot · {cityConfig.label}</span>
-              <span className="impact-demo-tag">
-                Demo estimates from {cityConfig.label} sample data — updates when you claim
-              </span>
-            </div>
-            <div className="impact-metrics-grid impact-metrics-grid--4">
-              <div className="impact-metric">
-                <div className="impact-metric-value">{mealsRescued}</div>
-                <div className="impact-metric-label">Servings rescued (est.)</div>
-                <div className="impact-metric-note">Demo portions redirected in {cityConfig.label}</div>
-              </div>
-              <div className="impact-metric">
-                <div className="impact-metric-value">{donationsShared}</div>
-                <div className="impact-metric-label">Donations claimed</div>
-                <div className="impact-metric-note">Out of {stats.totalPosted} sample/posted items</div>
-              </div>
-              <div className="impact-metric">
-                <div className="impact-metric-value">{handoffsConfirmed}</div>
-                <div className="impact-metric-label">Collected (demo)</div>
-                <div className="impact-metric-note">{stats.totalOtpPending} scheduled / awaiting pickup</div>
-              </div>
-              <div className="impact-metric">
-                <div className="impact-metric-value">{sampleOrgs}</div>
-                <div className="impact-metric-label">Sample organizations</div>
-                <div className="impact-metric-note">{stats.activeDonors} donors · {stats.activeNgos} NGOs (demo)</div>
-              </div>
-            </div>
-          </div>
-
-          <div className="ops-log-panel" aria-label="Simulated alert log preview">
-            <div className="ops-log-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <span className="ops-live-tag"><span className="ops-live-dot" />Simulated alert log · {cityConfig.label}</span>
-                <span className="ops-log-sub">Demo messages only — no real SMS or email is sent</span>
-              </div>
-              <button type="button" className="btn btn--ghost btn--sm" onClick={onOpenNotifications}>
-                View all ({notifications.length}) <IconArrowRight size={14} />
-              </button>
-            </div>
-            <div className="ops-log-rows">
-              {notifications.slice(0, 3).map((n) => {
-                const IconComp =
-                  n.level === 'warning' || n.level === 'danger'
-                    ? IconAlert
-                    : n.category === 'claims'
-                    ? IconCheckCircle
-                    : IconActivity;
-                return (
-                  <button
-                    key={n.id}
-                    type="button"
-                    className="ops-log-row"
-                    onClick={() => (n.donationId ? onNavigate({ name: 'detail', id: n.donationId }) : onOpenNotifications())}
-                  >
-                    <span className={`notif-icon notif-icon--${n.level === 'danger' ? 'warning' : n.level}`}>
-                      <IconComp size={14} />
-                    </span>
-                    <span className="ops-log-time">{formatClockTime(n.timestamp)}</span>
-                    <span className="ops-log-title">{n.title}</span>
-                    <span className="ops-log-msg">{n.message}</span>
-                    <span className="ops-log-ago">{formatRelativeTime(n.timestamp)}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Featured Sample Donations */}
-      <section
-        ref={featuredReveal.ref}
-        className={`section reveal ${featuredReveal.visible ? 'is-visible' : ''}`}
-      >
-        <div className="container">
-          <div className="section-header">
-            <div>
-              <span className="section-kicker">Sample listings · {cityConfig.label} (demo data)</span>
-              <h2 className="section-title">Available right now in {cityConfig.label}</h2>
-              <p className="section-subtitle">
-                Pick any sample donation below to see why {cityConfig.label} NGOs
-                match, keep contacts private until claimed, and test the demo
-                handoff.
-              </p>
-            </div>
-            <button type="button" className="btn btn--secondary" onClick={() => onNavigate({ name: 'find' })}>
-              See all ({stats.totalAvailable} open) <IconArrowRight size={16} />
-            </button>
-          </div>
-          {featuredDonations.length > 0 ? (
-            <div className="donations-grid">
-              {featuredDonations.map((d) => (
-                <DonationCard
-                  key={d.id}
-                  donation={d}
-                  onViewDetails={(id) => onNavigate({ name: 'detail', id })}
-                  onClaim={onClaim}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="state-panel">
-              <h3>No open sample donations in {cityConfig.label}</h3>
-              <p>All {cityConfig.label} sample donations have been claimed or passed their deadline. Post a new donation, reset {cityConfig.label} demo data, or try another city.</p>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
-                <button type="button" className="btn btn--primary" onClick={() => onNavigate({ name: 'donate' })}>
-                  Post a donation in {cityConfig.label}
-                </button>
-                <button type="button" className="btn btn--secondary" onClick={onOpenReset}>
-                  <IconRefresh size={14} /> Reset {cityConfig.label} demo
-                </button>
-                {CITY_LIST.filter((c) => c.id !== selectedCity).map((c) => (
-                  <button key={c.id} type="button" className="btn btn--ghost" onClick={() => onCityChange(c.id)}>
-                    Switch to {c.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* Local Handoff · Demo Route Preview (inspired by example screenshot) */}
-      <section className="section--tight" aria-label="Sample local rescue route">
-        <div className="container">
-          <div className="rescue-route-preview">
-            <div className="rescue-route-head">
-              <div>
-                <span className="section-kicker" style={{ marginBottom: 4 }}>Local handoff · Demo route</span>
-                <h2 style={{ fontSize: 'var(--text-2xl)' }}>Shorter routes, faster rescues.</h2>
-                <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-secondary)', marginTop: 4 }}>
-                  A sample pickup connects a nearby {cityConfig.label} kitchen with a community organisation.
-                </p>
-              </div>
-              <button
-                type="button"
-                className="btn btn--secondary btn--sm"
-                onClick={() => onNavigate({ name: 'routes' })}
-              >
-                {cityConfig.label} · sample route <IconArrowRight size={14} />
-              </button>
-            </div>
-
-            <div className="rescue-route-track-card">
-              <div className="rescue-endpoint">
-                <span className="rescue-endpoint-icon rescue-endpoint-icon--donor">
-                  <IconBox size={20} />
-                </span>
-                <div>
-                  <strong>Surplus ready</strong>
-                  <span>{cityConfig.storyRoute.fromLabel} · {cityConfig.storyRoute.fromArea}</span>
-                </div>
-              </div>
-
-              <div className="rescue-line-wrap" aria-hidden="true">
-                <div className="rescue-line-track">
-                  <div className="rescue-dashed-line" />
-                  <span className="rescue-moving-marker" />
-                </div>
-                <span className="rescue-distance-pill">
-                  {cityConfig.storyRoute.distanceNote} · pickup window open
-                </span>
-              </div>
-
-              <div className="rescue-endpoint rescue-endpoint--end">
-                <span className="rescue-endpoint-icon rescue-endpoint-icon--ngo">
-                  <IconShield size={20} />
-                </span>
-                <div>
-                  <strong>Community partner</strong>
-                  <span>{cityConfig.storyRoute.toLabel} (sample NGO)</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Community Campaigns & Support Kits (Core: Food Rescue + Extra Ways to Help) */}
-      <section className="home-campaigns-wrap" aria-label="Community support campaigns">
         <div className="container">
           <div className="section-header" style={{ marginBottom: 18 }}>
             <div>
-              <span className="section-kicker">Community support · {cityConfig.label} demo</span>
-              <h2 className="section-title">More ways to help nearby</h2>
+              <span className="section-kicker">Current campaigns · {cityConfig.label} demo</span>
+              <h2 className="section-title">Support a cause that matters locally</h2>
               <p className="section-subtitle">
-                Surplus food rescue stays first — and you can also preview sponsoring meals,
-                flexible demo funds, clothing &amp; toy drives, groceries, and school kits.
+                Choose from food relief, flexible funds, clothing drives, groceries, education
+                kits, or wellness programmes. Sample goals and contents shown for demonstration.
               </p>
             </div>
             <button
               type="button"
-              id="home-view-campaigns-btn"
               className="btn btn--secondary"
               onClick={() => onNavigate({ name: 'campaigns', initialCategory: campaignFilter })}
             >
-              All campaigns &amp; kits <IconArrowRight size={16} />
+              All campaigns &amp; packages <IconArrowRight size={16} />
             </button>
           </div>
 
-          <div
-            className="campaign-filter-bar"
-            role="tablist"
-            aria-label="Filter homepage community campaigns"
-          >
+          <div className="campaign-filter-bar" role="tablist" aria-label="Filter homepage campaigns">
             <button
               type="button"
               role="tab"
@@ -513,36 +289,45 @@ export const HomePage: React.FC<HomePageProps> = ({
               const meta = CAMPAIGN_CATEGORY_META[cmp.category];
               return (
                 <article key={cmp.id} className={`campaign-card campaign-card--${cmp.accent}`}>
-                  <div className="campaign-card-media" style={{ background: meta.bg, minHeight: 102 }}>
+                  <div className="campaign-card-media">
                     <div className="campaign-card-badges">
-                      <span className="support-kind-pill" style={{ background: '#fffdf8', color: meta.text, borderColor: meta.border }}>
+                      <span className="support-kind-pill" style={{ background: '#fffdf9', color: meta.text, borderColor: meta.border }}>
                         {SUPPORT_KIND_LABEL[cmp.supportKind]}
                       </span>
                       <span className="badge badge--code">Demo</span>
                     </div>
-                    <CampaignArtwork category={cmp.category} size={58} />
+                    <CampaignArtwork category={cmp.category} size={62} />
                   </div>
                   <div className="campaign-card-body">
-                    <span className="campaign-cat-kicker" style={{ color: meta.text }}>
-                      {meta.shortLabel}
-                    </span>
+                    <span className="campaign-cat-kicker" style={{ color: meta.text }}>{meta.shortLabel}</span>
                     <h3 className="campaign-card-title">{cmp.title}</h3>
                     <p className="campaign-card-desc">{cmp.summary}</p>
                     <div className="campaign-meta-row">
-                      <IconMapPin size={13} />
-                      <span>{cmp.orgName} · {cmp.area}</span>
+                      <IconMapPin size={13} /> <span>{cmp.orgName} · {cmp.area}</span>
+                    </div>
+                    <div className="campaign-progress-box">
+                      <div className="campaign-progress-labels">
+                        <strong>{cmp.targetLabel}</strong>
+                        <span>{cmp.progressPct}%</span>
+                      </div>
+                      <div className="campaign-progress-track" aria-hidden="true">
+                        <div className="campaign-progress-fill" style={{ width: `${cmp.progressPct}%` }} />
+                      </div>
                     </div>
                     <div className="campaign-card-foot">
                       <button
                         type="button"
-                        className={`btn btn--sm ${cmp.supportKind === 'money' ? 'btn--orange' : 'btn--primary'}`}
-                        onClick={() =>
-                          cmp.supportKind === 'food'
-                            ? onNavigate({ name: 'donate' })
-                            : onOpenCampaignSupport(cmp)
-                        }
+                        className={`btn btn--sm ${cmp.supportKind === 'money' ? 'btn--coral' : 'btn--primary'}`}
+                        onClick={() => onOpenCampaignSupport(cmp, 'default')}
                       >
                         {cmp.ctaLabel} <IconArrowRight size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--sm"
+                        onClick={() => onNavigate({ name: 'campaign-detail', id: cmp.id })}
+                      >
+                        View details
                       </button>
                     </div>
                   </div>
@@ -553,18 +338,19 @@ export const HomePage: React.FC<HomePageProps> = ({
 
           <div className="home-package-strip">
             <div>
-              <strong style={{ fontSize: 'var(--text-base)', color: 'var(--forest-950)' }}>
-                Sponsor a package (demo preview)
+              <strong style={{ fontSize: 'var(--text-base)', color: 'var(--navy-950)' }}>
+                Support packages (illustrative demo costs)
               </strong>
               <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-secondary)', margin: '2px 0 0' }}>
-                Meal kit (₹{SUPPORT_PACKAGES[0].demoCostInr}) · Family grocery kit (₹{SUPPORT_PACKAGES[1].demoCostInr}) ·
-                Clothing kit (₹{SUPPORT_PACKAGES[2].demoCostInr}) · Learning kit (₹{SUPPORT_PACKAGES[3].demoCostInr}) — no real charge.
+                Meal batch (₹{SUPPORT_PACKAGES[0].demoCostInr}) · Grocery kit (₹{SUPPORT_PACKAGES[1].demoCostInr}) ·
+                Clothing bundle (₹{SUPPORT_PACKAGES[2].demoCostInr}) · Learning kit (₹{SUPPORT_PACKAGES[3].demoCostInr}) ·
+                Wellness kit (₹{SUPPORT_PACKAGES[4].demoCostInr})
               </p>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               <button
                 type="button"
-                className="btn btn--orange btn--sm"
+                className="btn btn--coral btn--sm"
                 onClick={() => onOpenPackageSupport(SUPPORT_PACKAGES[0])}
               >
                 Preview meal package
@@ -572,69 +358,286 @@ export const HomePage: React.FC<HomePageProps> = ({
               <button
                 type="button"
                 className="btn btn--secondary btn--sm"
-                onClick={() => onNavigate({ name: 'campaigns' })}
+                onClick={() => onNavigate({ name: 'campaigns', initialCategory: 'all' })}
               >
-                Compare all 4 kits
+                Compare all 5 kits
               </button>
             </div>
-          </div>
-
-          <div style={{ marginTop: 26 }}>
-            <CommunityThanksSection selectedCity={selectedCity} supporters={supporters} compact />
           </div>
         </div>
       </section>
 
-      {/* Optional Judge Technical Notes + Prominent Food Safety Notice */}
+      {/* 4. COMMUNITY IMPACT + HOW DONATIONS ARE USED (Sample Demo Figures) */}
       <section
-        ref={safetyReveal.ref}
-        className={`section--tight reveal ${safetyReveal.visible ? 'is-visible' : ''}`}
-        style={{ paddingBottom: 56 }}
+        id="community-impact-section"
+        ref={impactReveal.ref}
+        className={`section--tight reveal ${impactReveal.visible ? 'is-visible' : ''}`}
+        aria-label="Community impact and fund transparency"
       >
-        <div className="container" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <details className="tech-details">
-            <summary>How it works — optional technical notes for judges</summary>
-            <div className="tech-details-body">
-              <div className="pitch-grid">
-                <div>
-                  <strong>What is genuinely functional</strong>
-                  <p>
-                    Donation posting with validation, dietary/search/status filters,
-                    private-until-claimed donor contact gating, live state &amp; counter
-                    updates, weighted NGO matching (distance, capacity, diet, readiness,
-                    deadline), shorter-route ordering (straight-line distance + swap
-                    optimization), and browser storage persistence. A local Node.js +
-                    SQLite server (<code>server/</code>) also supports salted password auth and
-                    role-protected Admin checks when started locally.
-                  </p>
-                </div>
-                <div>
-                  <strong>What is simulated in this demo</strong>
-                  <p>
-                    Sample listings and sample organizations, impact figures (rough
-                    estimates based on demo activity), SMS/alert notifications, pickup
-                    handoff OTP codes, live GPS tracking, driving time/distance maps,
-                    and the default photo suggestion helper (basic filename + color
-                    checks unless a server-side Gemini Vision key is configured in
-                    <code>.env</code>).
-                  </p>
-                </div>
+        <div className="container">
+          <div className="saath-impact-band">
+            <div className="saath-impact-head">
+              <div>
+                <span className="saath-impact-kicker">Community impact · Sample demo figures</span>
+                <h2>Small neighbourhood actions add up</h2>
+                <p>
+                  All numbers below are illustrative demo estimates for {cityConfig.label} — not
+                  audited or verified real-world impact.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn btn--secondary btn--sm"
+                onClick={() => onNavigate({ name: 'impact' })}
+              >
+                Detailed demo report <IconArrowRight size={14} />
+              </button>
+            </div>
+
+            <div className="impact-metrics-grid impact-metrics-grid--4" style={{ marginTop: 22 }}>
+              <div className="saath-impact-stat">
+                <div className="saath-impact-val">{sampleServings}</div>
+                <div className="saath-impact-lbl">Sample food-relief portions</div>
+                <div className="saath-impact-note">Derived from active demo listings</div>
+              </div>
+              <div className="saath-impact-stat">
+                <div className="saath-impact-val">{sampleKits}</div>
+                <div className="saath-impact-lbl">Essentials &amp; study kits (demo)</div>
+                <div className="saath-impact-note">Illustrative across 5 kit types</div>
+              </div>
+              <div className="saath-impact-stat">
+                <div className="saath-impact-val">{sampleDrives}</div>
+                <div className="saath-impact-lbl">Active demo campaign pillars</div>
+                <div className="saath-impact-note">Food, funds, items, books &amp; health</div>
+              </div>
+              <div className="saath-impact-stat">
+                <div className="saath-impact-val">{sampleVolunteers}</div>
+                <div className="saath-impact-lbl">Sample local volunteers</div>
+                <div className="saath-impact-note">Fictional cohort for {cityConfig.label}</div>
               </div>
             </div>
-          </details>
 
-          <div className="safety-banner">
-            <div className="safety-banner-icon"><IconShield size={20} /></div>
+            {/* How donations are used (illustrative allocation bar chart) */}
+            <div className="saath-alloc-card">
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, marginBottom: 14 }}>
+                <strong style={{ color: '#fbf7f0', fontSize: 'var(--text-base)' }}>
+                  How donations are intended to be used (illustrative demo model)
+                </strong>
+                <span style={{ fontSize: 'var(--text-xs)', color: 'rgba(251,247,240,0.74)' }}>
+                  Example target split — requires audited accounts in production
+                </span>
+              </div>
+              <div className="saath-alloc-list">
+                {FUND_ALLOCATION_DEMO.map((row) => (
+                  <div key={row.label} className="saath-alloc-row">
+                    <div className="saath-alloc-meta">
+                      <span>{row.label}</span>
+                      <strong>{row.pct}%</strong>
+                    </div>
+                    <div className="saath-alloc-track" aria-hidden="true">
+                      <div
+                        className="saath-alloc-fill"
+                        style={{
+                          width: impactReveal.visible ? `${row.pct}%` : '0%',
+                          background: row.color,
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. COMMUNITY SUPPORTERS & IMPACT PARTNERS */}
+      <section className="section--tight" aria-label="Community Supporters">
+        <div className="container">
+          <CommunityThanksSection
+            selectedCity={selectedCity}
+            supporters={supporters}
+            compact
+            onQuickDonate={onQuickDonate}
+          />
+        </div>
+      </section>
+
+      {/* 6. VOLUNTEER OPPORTUNITIES */}
+      <section
+        ref={volReveal.ref}
+        className={`section--tight reveal ${volReveal.visible ? 'is-visible' : ''}`}
+        aria-label="Volunteer opportunities"
+      >
+        <div className="container">
+          <div className="section-header" style={{ marginBottom: 18 }}>
             <div>
-              <h3>Food safety &amp; privacy notice</h3>
-              <p>
-                FoodBridge does not inspect, certify, or guarantee food safety.
-                Donors remain responsible for following local food-safety rules
-                and checking food before sharing. Any photo helper output is a
-                draft suggestion only and requires human review. Donor contact
-                details stay hidden until a donation is claimed.
+              <span className="section-kicker">Volunteer with us · {cityConfig.label} demo</span>
+              <h2 className="section-title">Lend a hand this weekend</h2>
+              <p className="section-subtitle">
+                Fictional sample volunteer roles showing how neighbours can contribute time,
+                sorting care, and mentorship.
               </p>
             </div>
+            <button
+              type="button"
+              className="btn btn--secondary btn--sm"
+              onClick={() => onNavigate({ name: 'volunteer' })}
+            >
+              All volunteer roles <IconArrowRight size={14} />
+            </button>
+          </div>
+          <div className="saath-vol-grid">
+            {volunteerRoles.map((opp) => (
+              <article key={opp.id} className="saath-vol-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <span className="badge badge--code">{opp.commitment}</span>
+                  <span style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)' }}>{opp.spotsDemo}</span>
+                </div>
+                <h3>{opp.title}</h3>
+                <p>{opp.summary}</p>
+                <div className="campaign-meta-row">
+                  <IconMapPin size={13} /> <span>{opp.area}</span>
+                </div>
+                <div className="campaign-meta-row">
+                  <IconCalendar size={13} /> <span>{opp.schedule}</span>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  style={{ marginTop: 'auto', alignSelf: 'flex-start' }}
+                  onClick={() => onOpenVolunteerModal(opp)}
+                >
+                  Express interest (demo) <IconArrowRight size={14} />
+                </button>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 7. COMMUNITY STORIES & UPDATES (Fictional Demo Examples) */}
+      <section
+        ref={storiesReveal.ref}
+        className={`section--tight reveal ${storiesReveal.visible ? 'is-visible' : ''}`}
+        aria-label="Community stories and updates"
+      >
+        <div className="container">
+          <div className="section-header" style={{ marginBottom: 18 }}>
+            <div>
+              <span className="section-kicker">Community stories &amp; updates · Fictional demo</span>
+              <h2 className="section-title">How neighbourhoods come together</h2>
+              <p className="section-subtitle">
+                Sample updates illustrating respectful campaign reporting — no identifiable photos
+                or fabricated real-world claims.
+              </p>
+            </div>
+          </div>
+          <div className="saath-stories-grid">
+            {stories.map((st) => {
+              const meta = CAMPAIGN_CATEGORY_META[st.category];
+              return (
+                <article key={st.id} className="saath-story-card">
+                  <div className="saath-story-art" style={{ background: meta.bg }}>
+                    <CampaignArtwork category={st.category} size={52} />
+                    <span className="badge badge--code">{st.dateLabel}</span>
+                  </div>
+                  <div className="saath-story-body">
+                    <h3>{st.title}</h3>
+                    <p>{st.excerpt}</p>
+                    <div className="campaign-meta-row">
+                      <IconMapPin size={13} /> <span>{st.area}</span>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 8. PRESERVED SURPLUS FOOD RELIEF COORDINATION PATHWAY */}
+      <section className="section--tight" aria-label="Surplus food relief tools">
+        <div className="container">
+          <div className="saath-food-strip">
+            <div style={{ maxWidth: '58ch' }}>
+              <span className="section-kicker" style={{ marginBottom: 4 }}>
+                Food relief pillar · Working prototype tool
+              </span>
+              <h2 style={{ fontSize: 'var(--text-xl)', marginBottom: 6 }}>
+                Have safe surplus food from a canteen, café, or event?
+              </h2>
+              <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-secondary)', margin: 0, lineHeight: 1.55 }}>
+                Our working surplus-food coordination flow lets kitchens post covered bulk trays,
+                sample NGOs browse &amp; claim privately, and coordinators review shorter pickup
+                orders. SAATH does not inspect or certify food safety.
+              </p>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+              <button type="button" className="btn btn--primary btn--sm" onClick={() => onNavigate({ name: 'donate' })}>
+                <IconBox size={15} /> Post surplus food
+              </button>
+              <button type="button" className="btn btn--secondary btn--sm" onClick={() => onNavigate({ name: 'find' })}>
+                Browse open trays
+              </button>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => onNavigate({ name: 'routes' })}>
+                <IconRoute size={15} /> Pickup order
+              </button>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => onNavigate({ name: 'auth' })}>
+                Role demo views
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 9. CONTACT & FREQUENTLY ASKED QUESTIONS */}
+      <section className="section--tight" style={{ paddingBottom: 44 }} aria-label="Contact and FAQ">
+        <div className="container">
+          <div className="saath-faq-grid">
+            <div className="saath-contact-card">
+              <span className="section-kicker">Contact &amp; organisation note</span>
+              <h2 style={{ fontSize: 'var(--text-2xl)', marginBottom: 10 }}>Reach out (demo)</h2>
+              <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-secondary)', lineHeight: 1.6 }}>
+                SAATH — Community Support Network is an educational prototype demonstrating how a
+                unified Indian nonprofit portal can stay warm, honest, and privacy-respecting.
+              </p>
+              <div className="saath-contact-rows">
+                <div><IconMail size={16} /> <span>hello@saath-demo.example (fictional)</span></div>
+                <div><IconMapPin size={16} /> <span>Demo cities: Bengaluru · Delhi · Mumbai</span></div>
+                <div><IconCheckCircle size={16} /> <span>No real fundraising, SMS, or legal registration</span></div>
+              </div>
+              <button type="button" className="btn btn--coral btn--sm" style={{ marginTop: 16 }} onClick={onQuickDonate}>
+                Try quick donation preview
+              </button>
+            </div>
+
+            <div className="saath-faq-list">
+              <h2 style={{ fontSize: 'var(--text-2xl)', marginBottom: 14 }}>Frequently asked questions</h2>
+              {SAATH_FAQS.map((item) => (
+                <details key={item.q} className="saath-faq-item">
+                  <summary>{item.q}</summary>
+                  <p>{item.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 10. TRUST & REAL LAUNCH REQUIREMENTS */}
+      <section className="container" style={{ paddingBottom: 56 }}>
+        <div className="safety-banner">
+          <div className="safety-banner-icon"><IconShield size={20} /></div>
+          <div>
+            <h3>Honest demo limits &amp; real launch requirements</h3>
+            <p>
+              All campaigns, organisations, people, goals, stories, and impact figures on SAATH
+              are fictional demo data. No real payments, tax receipts, or verified partnerships
+              are active. A real launch would require verified NGO partners, secure payment
+              processing, consent-based donor recognition records, local food-safety oversight
+              for meal relief, and reliable audited campaign reporting.
+            </p>
           </div>
         </div>
       </section>

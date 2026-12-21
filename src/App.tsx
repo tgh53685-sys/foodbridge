@@ -15,13 +15,19 @@ import type {
   SupportPackage,
   UserProfile,
   VerificationStatus,
+  VolunteerInterest,
+  VolunteerOpportunity,
 } from './types';
 import { getCityConfig } from './data/cities';
 import { CATEGORY_IMAGE_MAP } from './data/sampleData';
 import {
+  createCityCampaigns,
   loadSupporters,
+  loadVolunteerInterests,
   resetSupporters,
+  resetVolunteerInterests,
   saveSupporters,
+  saveVolunteerInterests,
 } from './data/campaigns';
 import {
   loadLocalSnapshot,
@@ -37,6 +43,7 @@ import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { ClaimModal } from './components/ClaimModal';
 import { CampaignSupportModal } from './components/CampaignSupportModal';
+import { VolunteerModal } from './components/VolunteerModal';
 import { ResetModal } from './components/ResetModal';
 import { NotificationDrawer } from './components/NotificationDrawer';
 import { ToastContainer, type ToastItem } from './components/Toast';
@@ -47,6 +54,8 @@ import { DonationDetailPage } from './pages/DonationDetailPage';
 import { ImpactDashboardPage } from './pages/ImpactDashboardPage';
 import { RouteOptimizerPage } from './pages/RouteOptimizerPage';
 import { CampaignsPage } from './pages/CampaignsPage';
+import { CampaignDetailPage } from './pages/CampaignDetailPage';
+import { VolunteerPage } from './pages/VolunteerPage';
 import { AuthPage } from './pages/AuthPage';
 import {
   AdminDashboardPage,
@@ -60,12 +69,17 @@ function parseHashRoute(hash: string): AppPage {
   if (clean === 'find') return { name: 'find' };
   if (clean === 'donate') return { name: 'donate' };
   if (clean === 'campaigns' || clean === 'support') return { name: 'campaigns' };
+  if (clean === 'volunteer') return { name: 'volunteer' };
   if (clean === 'impact') return { name: 'impact' };
   if (clean === 'routes') return { name: 'routes' };
   if (clean === 'auth') return { name: 'auth' };
   if (clean === 'donor') return { name: 'donor-dashboard' };
   if (clean === 'ngo') return { name: 'ngo-dashboard' };
   if (clean === 'admin') return { name: 'admin-dashboard' };
+  if (clean.startsWith('campaign/')) {
+    const id = decodeURIComponent(clean.slice('campaign/'.length));
+    if (id) return { name: 'campaign-detail', id };
+  }
   if (clean.startsWith('donation/')) {
     const id = decodeURIComponent(clean.slice('donation/'.length));
     if (id) return { name: 'detail', id };
@@ -79,6 +93,8 @@ function toHashRoute(page: AppPage): string {
     case 'find': return '#/find';
     case 'donate': return '#/donate';
     case 'campaigns': return '#/campaigns';
+    case 'campaign-detail': return `#/campaign/${encodeURIComponent(page.id)}`;
+    case 'volunteer': return '#/volunteer';
     case 'impact': return '#/impact';
     case 'routes': return '#/routes';
     case 'auth': return '#/auth';
@@ -132,6 +148,9 @@ export function App() {
   const [supporters, setSupporters] = useState<SupporterEntry[]>(() =>
     typeof window !== 'undefined' ? loadSupporters(loadSelectedCity()) : []
   );
+  const [volunteerInterests, setVolunteerInterests] = useState<VolunteerInterest[]>(() =>
+    typeof window !== 'undefined' ? loadVolunteerInterests(loadSelectedCity()) : []
+  );
   const [storageError, setStorageError] = useState<string | null>(null);
 
   const [currentPage, setCurrentPage] = useState<AppPage>(() =>
@@ -139,7 +158,9 @@ export function App() {
   );
   const [claimTarget, setClaimTarget] = useState<Donation | null>(null);
   const [campaignTarget, setCampaignTarget] = useState<CommunityCampaign | null>(null);
+  const [campaignSubMode, setCampaignSubMode] = useState<'default' | 'money'>('default');
   const [packageTarget, setPackageTarget] = useState<SupportPackage | null>(null);
+  const [volunteerTarget, setVolunteerTarget] = useState<VolunteerOpportunity | null>(null);
   const [notifOpen, setNotifOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -235,7 +256,9 @@ export function App() {
     setClaimTarget(null);
     setCampaignTarget(null);
     setPackageTarget(null);
+    setVolunteerTarget(null);
     setSupporters(loadSupporters(nextCity));
+    setVolunteerInterests(loadVolunteerInterests(nextCity));
     const nextLabel = getCityConfig(nextCity).label;
 
     if (apiBase !== null && apiMode === 'sqlite-api') {
@@ -650,18 +673,37 @@ export function App() {
     });
     addToast(
       entry.isAnonymous
-        ? 'Demo support preview recorded anonymously (no payment collected).'
-        : 'Demo preview recorded — opted-in name shown in Community thanks.',
+        ? 'Demo donation preview recorded anonymously (no payment collected).'
+        : 'Demo preview recorded — opted-in name shown in Community Supporters.',
       'success'
     );
   }, [selectedCity, addToast]);
 
+  const handleRecordVolunteerInterest = useCallback((entry: VolunteerInterest) => {
+    setVolunteerInterests((prev) => {
+      const next = [entry, ...prev];
+      saveVolunteerInterests(selectedCity, next);
+      return next;
+    });
+    addToast('Volunteer interest preview saved locally (no email/SMS sent).', 'success');
+  }, [selectedCity, addToast]);
+
+  const handleQuickDonate = useCallback(() => {
+    const moneyCampaign = createCityCampaigns(selectedCity).find((c) => c.category === 'money_donations');
+    if (moneyCampaign) {
+      setPackageTarget(null);
+      setCampaignSubMode('default');
+      setCampaignTarget(moneyCampaign);
+    }
+  }, [selectedCity]);
+
   const handleResetDemo = useCallback(async () => {
     const cityLabel = getCityConfig(selectedCity).label;
-    const resetSupList = resetSupporters(selectedCity);
-    setSupporters(resetSupList);
+    setSupporters(resetSupporters(selectedCity));
+    setVolunteerInterests(resetVolunteerInterests(selectedCity));
     setCampaignTarget(null);
     setPackageTarget(null);
+    setVolunteerTarget(null);
     if (apiBase !== null && apiMode === 'sqlite-api') {
       try {
         await apiFetch(apiBase, '/api/demo/reset', {
@@ -672,7 +714,7 @@ export function App() {
         setCurrentUser(null);
         await loadFromApi(apiBase, selectedCity);
         setResetOpen(false);
-        addToast(`Local server demo data & supporter previews reset for ${cityLabel}.`, 'info');
+        addToast(`SAATH demo data reset for ${cityLabel}.`, 'info');
         if (currentPage.name === 'detail') navigate({ name: 'find' });
         return;
       } catch {
@@ -689,7 +731,7 @@ export function App() {
     setStorageError(fresh.storageError);
     setCurrentUser(null);
     setResetOpen(false);
-    addToast(`${cityLabel} demo listings, campaigns, supporter previews, and alerts restored.`, 'info');
+    addToast(`${cityLabel} demo campaigns, supporters, volunteer previews, and food listings restored.`, 'info');
     if (currentPage.name === 'detail') navigate({ name: 'find' });
   }, [apiBase, apiMode, loadFromApi, addToast, currentPage.name, navigate, selectedCity]);
 
@@ -723,6 +765,7 @@ export function App() {
         apiMode={apiMode}
         onCityChange={handleCityChange}
         onNavigate={navigate}
+        onQuickDonate={handleQuickDonate}
         onOpenNotifications={() => setNotifOpen(true)}
         onOpenReset={() => setResetOpen(true)}
       />
@@ -733,21 +776,21 @@ export function App() {
             selectedCity={selectedCity}
             donations={donations}
             users={users}
-            notifications={notifications}
             supporters={supporters}
             onCityChange={handleCityChange}
             onNavigate={navigate}
-            onClaim={setClaimTarget}
-            onOpenCampaignSupport={(cmp) => {
+            onQuickDonate={handleQuickDonate}
+            onOpenCampaignSupport={(cmp, mode = 'default') => {
               setPackageTarget(null);
+              setCampaignSubMode(mode);
               setCampaignTarget(cmp);
             }}
             onOpenPackageSupport={(pkg) => {
               setCampaignTarget(null);
+              setCampaignSubMode('default');
               setPackageTarget(pkg);
             }}
-            onOpenNotifications={() => setNotifOpen(true)}
-            onOpenReset={() => setResetOpen(true)}
+            onOpenVolunteerModal={setVolunteerTarget}
           />
         )}
         {currentPage.name === 'campaigns' && (
@@ -758,14 +801,37 @@ export function App() {
             supporters={supporters}
             onCityChange={handleCityChange}
             onNavigate={navigate}
-            onOpenCampaignSupport={(cmp) => {
+            onOpenCampaignSupport={(cmp, mode = 'default') => {
               setPackageTarget(null);
+              setCampaignSubMode(mode);
               setCampaignTarget(cmp);
             }}
             onOpenPackageSupport={(pkg) => {
               setCampaignTarget(null);
+              setCampaignSubMode('default');
               setPackageTarget(pkg);
             }}
+            onQuickDonate={handleQuickDonate}
+          />
+        )}
+        {currentPage.name === 'campaign-detail' && (
+          <CampaignDetailPage
+            key={`${selectedCity}-${currentPage.id}`}
+            campaignId={currentPage.id}
+            selectedCity={selectedCity}
+            onNavigate={navigate}
+            onOpenCampaignSupport={(cmp, mode = 'default') => {
+              setPackageTarget(null);
+              setCampaignSubMode(mode);
+              setCampaignTarget(cmp);
+            }}
+          />
+        )}
+        {currentPage.name === 'volunteer' && (
+          <VolunteerPage
+            selectedCity={selectedCity}
+            savedInterests={volunteerInterests}
+            onOpenVolunteerModal={setVolunteerTarget}
           />
         )}
         {currentPage.name === 'find' && (
@@ -882,6 +948,7 @@ export function App() {
       <Footer
         cityLabel={cityConfig.label}
         onNavigate={navigate}
+        onQuickDonate={handleQuickDonate}
         onOpenReset={() => setResetOpen(true)}
       />
 
@@ -903,9 +970,10 @@ export function App() {
 
       {(campaignTarget || packageTarget) && (
         <CampaignSupportModal
-          key={`${selectedCity}-${campaignTarget?.id ?? ''}-${packageTarget?.id ?? ''}`}
+          key={`${selectedCity}-${campaignTarget?.id ?? ''}-${packageTarget?.id ?? ''}-${campaignSubMode}`}
           campaign={campaignTarget}
           pkg={packageTarget}
+          initialMode={campaignSubMode}
           selectedCity={selectedCity}
           onClose={() => {
             setCampaignTarget(null);
@@ -913,6 +981,16 @@ export function App() {
           }}
           onNavigate={navigate}
           onRecordPreview={handleRecordSupporterPreview}
+        />
+      )}
+
+      {volunteerTarget && (
+        <VolunteerModal
+          key={`${selectedCity}-${volunteerTarget.id}`}
+          opportunity={volunteerTarget}
+          selectedCity={selectedCity}
+          onClose={() => setVolunteerTarget(null)}
+          onSubmitInterest={handleRecordVolunteerInterest}
         />
       )}
 

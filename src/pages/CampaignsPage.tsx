@@ -25,8 +25,9 @@ interface CampaignsPageProps {
   supporters: SupporterEntry[];
   onCityChange: (city: CityId) => void;
   onNavigate: (page: AppPage) => void;
-  onOpenCampaignSupport: (campaign: CommunityCampaign) => void;
+  onOpenCampaignSupport: (campaign: CommunityCampaign, mode?: 'default' | 'money') => void;
   onOpenPackageSupport: (pkg: SupportPackage) => void;
+  onQuickDonate: () => void;
 }
 
 export const CampaignsPage: React.FC<CampaignsPageProps> = ({
@@ -36,6 +37,7 @@ export const CampaignsPage: React.FC<CampaignsPageProps> = ({
   onNavigate,
   onOpenCampaignSupport,
   onOpenPackageSupport,
+  onQuickDonate,
 }) => {
   const cityConfig = getCityConfig(selectedCity);
   const [activeCategory, setActiveCategory] = useState<CampaignCategory | 'all'>(initialCategory);
@@ -53,19 +55,17 @@ export const CampaignsPage: React.FC<CampaignsPageProps> = ({
     <div className="page-transition">
       <section className="page-header">
         <div className="container">
-          <span className="section-kicker">Community support · {cityConfig.label} demo</span>
-          <h1>Community campaigns &amp; support kits</h1>
+          <span className="section-kicker">SAATH campaigns · {cityConfig.label} demo</span>
+          <h1>Community campaigns &amp; support packages</h1>
           <p>
-            Food rescue stays at the heart of FoodBridge — and you can also preview ways to
-            support shared meals, flexible funds, clothing &amp; toy drives, groceries, and
-            school supplies in {cityConfig.label}. Everything here is clearly labelled sample data
-            with zero real payments.
+            Support food relief, flexible funds, clothing and toy drives, dry groceries,
+            education kits, and wellness programmes in {cityConfig.label}. All data below
+            is fictional demo content with zero real payments.
           </p>
         </div>
       </section>
 
-      <section className="container" style={{ paddingBottom: 40 }}>
-        {/* Smooth 6-Category Filter Bar */}
+      <section className="container" style={{ paddingBottom: 42 }}>
         <div className="campaign-filter-bar" role="tablist" aria-label="Filter community campaigns by category">
           <button
             type="button"
@@ -92,15 +92,14 @@ export const CampaignsPage: React.FC<CampaignsPageProps> = ({
           ))}
         </div>
 
-        {/* Campaign Gallery */}
         <div className="campaign-grid" key={`${selectedCity}-${activeCategory}`}>
           {filtered.map((cmp) => {
             const meta = CAMPAIGN_CATEGORY_META[cmp.category];
             return (
               <article key={cmp.id} className={`campaign-card campaign-card--${cmp.accent}`}>
-                <div className="campaign-card-media" style={{ background: meta.bg }}>
+                <div className="campaign-card-media">
                   <div className="campaign-card-badges">
-                    <span className="support-kind-pill" style={{ background: '#fffdf8', color: meta.text, borderColor: meta.border }}>
+                    <span className="support-kind-pill" style={{ background: '#fffdf9', color: meta.text, borderColor: meta.border }}>
                       {SUPPORT_KIND_LABEL[cmp.supportKind]}
                     </span>
                     <span className="badge badge--code">Demo</span>
@@ -143,24 +142,18 @@ export const CampaignsPage: React.FC<CampaignsPageProps> = ({
                     <button
                       type="button"
                       id={`cmp-cta-${cmp.category}`}
-                      className={`btn btn--sm ${cmp.supportKind === 'money' ? 'btn--orange' : 'btn--primary'}`}
-                      onClick={() =>
-                        cmp.supportKind === 'food'
-                          ? onNavigate({ name: 'donate' })
-                          : onOpenCampaignSupport(cmp)
-                      }
+                      className={`btn btn--sm ${cmp.supportKind === 'money' ? 'btn--coral' : 'btn--primary'}`}
+                      onClick={() => onOpenCampaignSupport(cmp, 'default')}
                     >
                       {cmp.ctaLabel} <IconArrowRight size={14} />
                     </button>
-                    {cmp.supportKind === 'food' && (
-                      <button
-                        type="button"
-                        className="btn btn--ghost btn--sm"
-                        onClick={() => onNavigate({ name: 'find' })}
-                      >
-                        Browse open trays
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      className="btn btn--ghost btn--sm"
+                      onClick={() => onNavigate({ name: 'campaign-detail', id: cmp.id })}
+                    >
+                      View details
+                    </button>
                   </div>
                 </div>
               </article>
@@ -169,16 +162,15 @@ export const CampaignsPage: React.FC<CampaignsPageProps> = ({
         </div>
       </section>
 
-      {/* Sponsor a Package Section */}
-      <section className="section--tight" style={{ background: 'rgba(242, 235, 220, 0.5)', borderBlock: '1px solid var(--border-subtle)' }}>
+      <section className="section--tight" style={{ background: 'rgba(243, 236, 224, 0.55)', borderBlock: '1px solid var(--border-subtle)' }}>
         <div className="container">
           <div className="section-header" style={{ marginBottom: 22 }}>
             <div>
-              <span className="section-kicker">Optional demo kits · {cityConfig.label}</span>
-              <h2 className="section-title">Sponsor a package</h2>
+              <span className="section-kicker">Optional demo packages · {cityConfig.label}</span>
+              <h2 className="section-title">Sponsor a support package</h2>
               <p className="section-subtitle">
-                Each package shows what is inside and its illustrative demo cost. Previewing a
-                package never collects real money or creates a tax receipt.
+                Illustrative costs and contents for community kits. Previewing a package never
+                charges a card, collects UPI details, or issues a tax receipt.
               </p>
             </div>
           </div>
@@ -201,10 +193,7 @@ export const CampaignsPage: React.FC<CampaignsPageProps> = ({
                   <p>{pkg.shortDesc}</p>
                   <ul className="campaign-contents-list">
                     {pkg.includes.map((inc) => (
-                      <li key={inc}>
-                        <IconCheckCircle size={13} />
-                        <span>{inc}</span>
-                      </li>
+                      <li key={inc}><IconCheckCircle size={13} /><span>{inc}</span></li>
                     ))}
                   </ul>
                   <button
@@ -223,22 +212,24 @@ export const CampaignsPage: React.FC<CampaignsPageProps> = ({
         </div>
       </section>
 
-      {/* Community Thanks Section */}
       <section className="section--tight container" style={{ paddingBlock: '36px 28px' }}>
-        <CommunityThanksSection selectedCity={selectedCity} supporters={supporters} />
+        <CommunityThanksSection
+          selectedCity={selectedCity}
+          supporters={supporters}
+          onQuickDonate={onQuickDonate}
+        />
       </section>
 
-      {/* Food Safety & Honest Demo Notice */}
       <section className="container" style={{ paddingBottom: 56 }}>
         <div className="safety-banner">
           <div className="safety-banner-icon"><IconShield size={20} /></div>
           <div>
-            <h3>Food safety, privacy &amp; demo transparency</h3>
+            <h3>Trust, transparency &amp; demo limits</h3>
             <p>
               All campaigns, organisations, kit costs, progress bars, and supporter entries are
-              fictional demo content. No real payments, tax receipts, NGO partnerships, or verified
-              impact are claimed. FoodBridge does not inspect, certify, or guarantee food safety —
-              donors remain responsible for safe handling and accurate descriptions.
+              fictional demo content. No real payments, tax receipts, or verified partnerships
+              exist in this prototype. For food relief, SAATH does not inspect, certify, or
+              guarantee food safety — donors remain responsible for local rules.
             </p>
           </div>
         </div>

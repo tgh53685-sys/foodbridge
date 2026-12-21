@@ -47,7 +47,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const demoCreds: Array<{ role: UserRole; label: string; email: string; pass: string; desc: string }> = [
     ...(demoDonor ? [{ role: 'donor' as UserRole, label: `Donor Demo (${cityConfig.label})`, email: demoDonor.email, pass: DEFAULT_ROLE_PASSWORDS.donor, desc: `${demoDonor.orgName} — ${demoDonor.area}` }] : []),
     ...(demoNgo ? [{ role: 'ngo' as UserRole, label: `NGO Demo (${cityConfig.label})`, email: demoNgo.email, pass: DEFAULT_ROLE_PASSWORDS.ngo, desc: `${demoNgo.orgName} (${demoNgo.capacityKg} kg cap.)` }] : []),
-    ...(demoAdmin ? [{ role: 'admin' as UserRole, label: 'Admin Demo', email: demoAdmin.email, pass: DEFAULT_ROLE_PASSWORDS.admin, desc: 'FoodBridge Verification & Ops Desk' }] : []),
+    ...(demoAdmin ? [{ role: 'admin' as UserRole, label: 'Admin Demo', email: demoAdmin.email, pass: DEFAULT_ROLE_PASSWORDS.admin, desc: 'SAATH Verification & Ops Desk' }] : []),
   ];
 
   const [tab, setTab] = useState<'login' | 'register'>('login');
@@ -145,7 +145,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <div>
               <span className="section-kicker" style={{ marginBottom: 4 }}>Role-based access</span>
-              <h1 style={{ fontSize: '1.7rem' }}>{tab === 'login' ? 'Sign in to FoodBridge' : 'Create an account'}</h1>
+              <h1 style={{ fontSize: '1.7rem' }}>{tab === 'login' ? 'Sign in to SAATH' : 'Create an account'}</h1>
             </div>
             <span className={`mono-pill ${apiMode === 'sqlite-api' ? 'mono-pill--live' : ''}`}>
               {apiMode === 'sqlite-api' ? 'SQLITE AUTH' : 'LOCAL DEMO AUTH'}

@@ -586,7 +586,7 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
                 <span>
                   <strong>Required safety check:</strong> I believe this food has
                   been stored and handled safely under local food-safety rules.
-                  I understand FoodBridge does not inspect, certify, or guarantee
+                  I understand SAATH does not inspect, certify, or guarantee
                   food safety.
                 </span>
               </label>
@@ -645,7 +645,7 @@ export const DonateFoodPage: React.FC<DonateFoodPageProps> = ({
               <div className="safety-banner-icon" style={{ width: 34, height: 34 }}><IconShield size={16} /></div>
               <div>
                 <h3>Safety reminder</h3>
-                <p>FoodBridge does not inspect or certify food. Donors remain responsible for local food-safety rules.</p>
+                <p>SAATH does not inspect or certify food. Donors remain responsible for local food-safety rules.</p>
               </div>
             </div>
           </aside>

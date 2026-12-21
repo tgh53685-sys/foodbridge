@@ -2,7 +2,7 @@
 // (Connected Node + SQLite API vs. Offline Browser Demo Mode on GitHub Pages / standalone HTML).
 
 const CONFIGURED_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || '';
-const TOKEN_KEY = 'foodbridge_auth_token_v3';
+const TOKEN_KEY = 'saath_auth_token_v1';
 
 export interface ApiHealth {
   ok: boolean;

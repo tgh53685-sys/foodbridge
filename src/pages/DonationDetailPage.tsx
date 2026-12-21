@@ -122,7 +122,7 @@ export const DonationDetailPage: React.FC<DonationDetailPageProps> = ({
     const otpLine = donation.claim
       ? `\nPickup OTP (DEMO): ${donation.claim.pickupOtp} (${donation.claim.otpVerified ? 'VERIFIED' : 'PENDING'})`
       : '';
-    const text = `FoodBridge [${donation.code}] (DEMO)\n${donation.title}\n${donation.servings} meals (~${donation.weightKg} kg)\nPickup: ${donation.pickupAddress}\nDonor: ${donation.donorName} — ${donation.donorContact}${otpLine}`;
+    const text = `SAATH [${donation.code}] (DEMO)\n${donation.title}\n${donation.servings} meals (~${donation.weightKg} kg)\nPickup: ${donation.pickupAddress}\nDonor: ${donation.donorName} — ${donation.donorContact}${otpLine}`;
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -513,7 +513,7 @@ export const DonationDetailPage: React.FC<DonationDetailPageProps> = ({
                   Blocked — past pickup deadline
                 </strong>
                 <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-secondary)' }}>
-                  FoodBridge blocks claims after the stated pickup deadline to discourage late redistribution.
+                  SAATH blocks claims after the stated pickup deadline to discourage late redistribution.
                 </p>
               </div>
             </div>
@@ -619,7 +619,7 @@ export const DonationDetailPage: React.FC<DonationDetailPageProps> = ({
 
           <div style={{ display: 'flex', gap: 10, fontSize: 'var(--text-xs)', color: 'var(--ink-muted)', paddingTop: 10, borderTop: '1px solid var(--border-subtle)', lineHeight: 1.5 }}>
             <IconShield size={16} />
-            <span>FoodBridge does not inspect, certify, or guarantee food safety. Donors remain responsible for local rules; check food in person at pickup.</span>
+            <span>SAATH does not inspect, certify, or guarantee food safety. Donors remain responsible for local rules; check food in person at pickup.</span>
           </div>
         </aside>
       </div>

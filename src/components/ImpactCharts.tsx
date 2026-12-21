@@ -15,7 +15,7 @@ export const StatusDonutChart: React.FC<{ stats: Stats }> = ({ stats }) => {
   const circumference = 2 * Math.PI * radius;
 
   const segments = [
-    { label: 'Collected (demo)', value: stats.totalCollected, color: '#133A2B' },
+    { label: 'Collected (demo)', value: stats.totalCollected, color: '#162B45' },
     { label: 'Pickup scheduled', value: stats.totalPickupScheduled, color: '#24614D' },
     { label: 'Claimed', value: stats.totalClaimedOnly, color: '#DC6D2F' },
     { label: 'Available', value: stats.totalAvailable, color: '#83CC3C' },
@@ -56,7 +56,7 @@ export const StatusDonutChart: React.FC<{ stats: Stats }> = ({ stats }) => {
             />
           );
         })}
-        <text x="88" y="84" textAnchor="middle" fontFamily="Fraunces, Georgia, serif" fontSize="30" fontWeight="600" fill="#133A2B">
+        <text x="88" y="84" textAnchor="middle" fontFamily="Fraunces, Georgia, serif" fontSize="30" fontWeight="600" fill="#162B45">
           {stats.claimRate}%
         </text>
         <text x="88" y="103" textAnchor="middle" fontFamily="Plus Jakarta Sans, sans-serif" fontSize="11" fontWeight="700" fill="#5B6D62">
@@ -103,7 +103,7 @@ export const CategoryBarChart: React.FC<{ stats: Stats }> = ({ stats }) => {
               </span>
             </div>
             <div className="bar-track" aria-hidden="true">
-              <div className="bar-fill" style={{ width: `${rescuedPct}%`, background: '#133A2B' }} />
+              <div className="bar-fill" style={{ width: `${rescuedPct}%`, background: '#162B45' }} />
               <div className="bar-fill" style={{ width: `${availPct}%`, background: '#72B82E', opacity: 0.78 }} />
             </div>
           </div>
@@ -111,7 +111,7 @@ export const CategoryBarChart: React.FC<{ stats: Stats }> = ({ stats }) => {
       })}
       <div style={{ display: 'flex', gap: 18, fontSize: 'var(--text-xs)', color: 'var(--ink-muted)', marginTop: 4 }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <span className="legend-swatch" style={{ background: '#133A2B' }} />
+          <span className="legend-swatch" style={{ background: '#162B45' }} />
           Servings claimed (demo)
         </span>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>

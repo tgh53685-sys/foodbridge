@@ -1,45 +1,69 @@
 :root {
-  /* Warm Cream, Deep Forest Green, Fresh Lime & Soft Orange */
-  --bg-base: #faf6ee;
-  --bg-base-deep: #f2ebdc;
-  --bg-surface: #fffdf8;
-  --bg-surface-elevated: #f7f1e5;
-  --bg-surface-hover: #efe8d8;
-  --bg-surface-sunk: #f5efe2;
+  /* SAATH — Warm Ivory, Deep Navy, Coral/Orange & Soft Green */
+  --bg-base: #fbf7f0;
+  --bg-base-deep: #f3ece0;
+  --bg-surface: #fffdf9;
+  --bg-surface-elevated: #f8f2e8;
+  --bg-surface-hover: #efe7da;
+  --bg-surface-sunk: #f5eee2;
 
-  --bg-tint-green: #e7f2ea;
-  --bg-tint-lime: #edf7dc;
-  --bg-tint-orange: #fdefe5;
+  --bg-tint-green: #e7f2ec;
+  --bg-tint-lime: #e7f2ec;
+  --bg-tint-orange: #fcebe5;
+  --bg-tint-navy: #e9eff6;
+  --bg-tint-coral: #fcebe5;
 
-  --forest-950: #0c261c;
-  --forest-900: #133a2b;
-  --forest-800: #1b4d3e;
-  --forest-700: #24614d;
-  --forest-600: #2f7d5b;
-  --forest-100: #d5e7db;
+  /* Deep Navy (Primary Trust & Typography Palette; aliased onto --forest-* for harmony across subpages) */
+  --navy-950: #0f1f33;
+  --navy-900: #162b45;
+  --navy-800: #1f3b5e;
+  --navy-700: #2d527d;
+  --navy-600: #3d6998;
+  --navy-100: #dde6f0;
 
-  --lime-500: #72b82e;
-  --lime-400: #90d646;
-  --lime-300: #b2e873;
-  --lime-200: #d9f5b5;
+  --forest-950: #0f1f33;
+  --forest-900: #162b45;
+  --forest-800: #1f3b5e;
+  --forest-700: #2d527d;
+  --forest-600: #2d6e4e;
+  --forest-100: #dde6f0;
 
-  --emerald-500: #267c52;
-  --emerald-400: #1f6b46;
+  /* Soft Green Highlights (Dignity, Food Relief, Essentials & Trust) */
+  --sage-700: #1f5c3f;
+  --sage-600: #2d6e4e;
+  --sage-500: #3f8d65;
+  --sage-400: #59b382;
+  --sage-200: #cce7d7;
 
-  --orange-600: #b84f18;
-  --orange-500: #dc6d2f;
-  --orange-400: #c2571c;
+  --lime-500: #2d6e4e;
+  --lime-400: #4ca375;
+  --lime-300: #9ad1b2;
+  --lime-200: #d8efe2;
 
-  --ink-primary: #17271f;
-  --ink-secondary: #3f5247;
-  --ink-muted: #5b6d62;
-  --ink-on-dark: #faf6ee;
-  --ink-on-dark-muted: rgba(250, 246, 238, 0.8);
-  --ink-on-lime: #0f291c;
+  --emerald-500: #246646;
+  --emerald-400: #1f5c3f;
 
-  --border-subtle: rgba(19, 58, 43, 0.1);
-  --border-strong: rgba(19, 58, 43, 0.18);
-  --border-accent: rgba(114, 184, 46, 0.45);
+  /* Warm Coral / Orange Primary Accents */
+  --coral-600: #bf4424;
+  --coral-500: #e05a37;
+  --coral-400: #ec7854;
+  --coral-200: #f6cfc2;
+
+  --orange-600: #bf4424;
+  --orange-500: #e05a37;
+  --orange-400: #ec7854;
+
+  /* Ink & Borders */
+  --ink-primary: #162b45;
+  --ink-secondary: #3c4f66;
+  --ink-muted: #586a7f;
+  --ink-on-dark: #fbf7f0;
+  --ink-on-dark-muted: rgba(251, 247, 240, 0.82);
+  --ink-on-lime: #123123;
+
+  --border-subtle: rgba(22, 43, 69, 0.1);
+  --border-strong: rgba(22, 43, 69, 0.18);
+  --border-accent: rgba(45, 110, 78, 0.36);
 
   --status-danger: #a82d22;
   --status-danger-bg: #fceae8;
@@ -54,9 +78,9 @@
   --text-base: 1rem;
   --text-lg: 1.125rem;
   --text-xl: 1.25rem;
-  --text-2xl: clamp(1.45rem, 2.2vw, 1.9rem);
-  --text-3xl: clamp(1.85rem, 3vw, 2.5rem);
-  --text-hero: clamp(2.4rem, 4.7vw, 3.85rem);
+  --text-2xl: clamp(1.45rem, 2.2vw, 1.95rem);
+  --text-3xl: clamp(1.85rem, 3vw, 2.55rem);
+  --text-hero: clamp(2.35rem, 4.4vw, 3.65rem);
 
   /* Radii */
   --radius-sm: 10px;
@@ -66,15 +90,15 @@
   --radius-pill: 999px;
 
   /* Soft Warm Shadows */
-  --shadow-sm: 0 2px 6px rgba(19, 58, 43, 0.05), 0 1px 2px rgba(19, 58, 43, 0.04);
-  --shadow-md: 0 10px 26px -10px rgba(19, 58, 43, 0.11), 0 2px 6px rgba(19, 58, 43, 0.04);
-  --shadow-lg: 0 22px 48px -16px rgba(19, 58, 43, 0.15), 0 6px 14px -4px rgba(19, 58, 43, 0.06);
-  --shadow-lime: 0 8px 20px -8px rgba(114, 184, 46, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.45);
-  --shadow-card: 0 14px 32px -14px rgba(19, 58, 43, 0.11), 0 2px 6px rgba(19, 58, 43, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  --shadow-sm: 0 2px 6px rgba(22, 43, 69, 0.05), 0 1px 2px rgba(22, 43, 69, 0.035);
+  --shadow-md: 0 10px 26px -10px rgba(22, 43, 69, 0.11), 0 2px 6px rgba(22, 43, 69, 0.04);
+  --shadow-lg: 0 22px 48px -16px rgba(22, 43, 69, 0.16), 0 6px 14px -4px rgba(22, 43, 69, 0.06);
+  --shadow-lime: 0 8px 20px -8px rgba(45, 110, 78, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  --shadow-card: 0 14px 32px -14px rgba(22, 43, 69, 0.1), 0 2px 6px rgba(22, 43, 69, 0.035), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 
   /* Layout */
   --container-max: 1180px;
-  --nav-height: 74px;
+  --nav-height: 76px;
   --demo-bar-height: 36px;
 
   /* Motion */

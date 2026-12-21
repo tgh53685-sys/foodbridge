@@ -63,7 +63,7 @@ export const InteractiveRouteMap: React.FC<InteractiveRouteMapProps> = ({
       <div className="route-map-topbar">
         <div className="route-map-legend">
           <span className="legend-dot-item"><span className="legend-dot" style={{ background: '#dc6d2f' }} />NGO hub</span>
-          <span className="legend-dot-item"><span className="legend-dot" style={{ background: '#133a2b' }} />Pickup stop</span>
+          <span className="legend-dot-item"><span className="legend-dot" style={{ background: '#162b45' }} />Pickup stop</span>
           <span className="legend-dot-item"><span className="legend-dot" style={{ background: '#b84f18' }} />Needs pickup soon</span>
         </div>
         <div className="route-map-actions">
@@ -96,9 +96,9 @@ export const InteractiveRouteMap: React.FC<InteractiveRouteMapProps> = ({
         {plan.stops.length > 0 && (
           <>
             <path d={optPath} fill="none" stroke="rgba(114,184,46,0.28)" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
-            <path d={optPath} fill="none" stroke="#133a2b" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            <path d={optPath} fill="none" stroke="#162b45" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
             {!reducedMotion && (
-              <circle r="6" fill="#90d646" stroke="#133a2b" strokeWidth="2.5">
+              <circle r="6" fill="#90d646" stroke="#162b45" strokeWidth="2.5">
                 <animateMotion dur={`${Math.max(4, plan.stops.length * 1.9)}s`} repeatCount="indefinite" path={optPath} />
               </circle>
             )}
@@ -108,7 +108,7 @@ export const InteractiveRouteMap: React.FC<InteractiveRouteMapProps> = ({
         {plan.stops.map((stop) => {
           const pt = project(stop.donation.location.lat, stop.donation.location.lng);
           const isSelected = selectedDonationId === stop.donation.id;
-          const color = !stop.meetsDeadline ? '#a82d22' : stop.urgencyScore >= 62 ? '#dc6d2f' : '#133a2b';
+          const color = !stop.meetsDeadline ? '#a82d22' : stop.urgencyScore >= 62 ? '#dc6d2f' : '#162b45';
           const shortArea = stop.donation.pickupArea.split('—')[0].trim();
           const areaLabel = shortArea.length > 20 ? `${shortArea.slice(0, 18)}…` : shortArea;
           const placeLeft = pt.x > width - 210;
@@ -126,12 +126,12 @@ export const InteractiveRouteMap: React.FC<InteractiveRouteMapProps> = ({
                 <circle r="21" fill={color} fillOpacity="0.12" stroke={color} strokeOpacity="0.45" strokeDasharray="3 3" />
               )}
               <circle r={isSelected ? 16 : 13} fill="#fffdf8" stroke={color} strokeWidth={isSelected ? 3.2 : 2.5} />
-              <text y="4" textAnchor="middle" fill="#133a2b" fontFamily="JetBrains Mono, monospace" fontSize="11" fontWeight="700">
+              <text y="4" textAnchor="middle" fill="#162b45" fontFamily="JetBrains Mono, monospace" fontSize="11" fontWeight="700">
                 {stop.order}
               </text>
               <g transform={`translate(${labelX}, ${labelY})`}>
                 <rect width="142" height="30" rx="7" fill="rgba(255,253,248,0.97)" stroke="rgba(19,58,43,0.2)" />
-                <text x="8" y="13" fill="#133a2b" fontFamily="JetBrains Mono, monospace" fontSize="9.5" fontWeight="700">
+                <text x="8" y="13" fill="#162b45" fontFamily="JetBrains Mono, monospace" fontSize="9.5" fontWeight="700">
                   {stop.donation.code} · ~{stop.etaMinutes} min
                 </text>
                 <text x="8" y="24" fill="#4f6358" fontFamily="Plus Jakarta Sans, sans-serif" fontSize="8.8">
