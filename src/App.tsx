@@ -55,6 +55,7 @@ import { ImpactDashboardPage } from './pages/ImpactDashboardPage';
 import { RouteOptimizerPage } from './pages/RouteOptimizerPage';
 import { CampaignsPage } from './pages/CampaignsPage';
 import { CampaignDetailPage } from './pages/CampaignDetailPage';
+import { FeaturedRecognitionPage } from './pages/FeaturedRecognitionPage';
 import { VolunteerPage } from './pages/VolunteerPage';
 import { AuthPage } from './pages/AuthPage';
 import {
@@ -69,6 +70,7 @@ function parseHashRoute(hash: string): AppPage {
   if (clean === 'find') return { name: 'find' };
   if (clean === 'donate') return { name: 'donate' };
   if (clean === 'campaigns' || clean === 'support') return { name: 'campaigns' };
+  if (clean === 'featured-recognition' || clean === 'recognition') return { name: 'featured-recognition' };
   if (clean === 'volunteer') return { name: 'volunteer' };
   if (clean === 'impact') return { name: 'impact' };
   if (clean === 'routes') return { name: 'routes' };
@@ -94,6 +96,7 @@ function toHashRoute(page: AppPage): string {
     case 'donate': return '#/donate';
     case 'campaigns': return '#/campaigns';
     case 'campaign-detail': return `#/campaign/${encodeURIComponent(page.id)}`;
+    case 'featured-recognition': return '#/featured-recognition';
     case 'volunteer': return '#/volunteer';
     case 'impact': return '#/impact';
     case 'routes': return '#/routes';
@@ -672,11 +675,20 @@ export function App() {
       return next;
     });
     addToast(
-      entry.isAnonymous
-        ? 'Demo donation preview recorded anonymously (no payment collected).'
-        : 'Demo preview recorded — opted-in name shown in Community Supporters.',
+      entry.recognitionMode === 'private'
+        ? 'Demo donation preview saved privately (no payment collected).'
+        : 'Demo preview saved — appears only on Optional Featured Recognition.',
       'success'
     );
+  }, [selectedCity, addToast]);
+
+  const handleRemoveSupporterPreview = useCallback((id: string) => {
+    setSupporters((prev) => {
+      const next = prev.filter((item) => item.id !== id);
+      saveSupporters(selectedCity, next);
+      return next;
+    });
+    addToast('Preview entry removed from Featured Recognition.', 'info');
   }, [selectedCity, addToast]);
 
   const handleRecordVolunteerInterest = useCallback((entry: VolunteerInterest) => {
@@ -777,6 +789,7 @@ export function App() {
             donations={donations}
             users={users}
             supporters={supporters}
+            volunteerInterests={volunteerInterests}
             onCityChange={handleCityChange}
             onNavigate={navigate}
             onQuickDonate={handleQuickDonate}
@@ -798,7 +811,6 @@ export function App() {
             key={`${selectedCity}-${currentPage.initialCategory ?? 'all'}`}
             selectedCity={selectedCity}
             initialCategory={currentPage.initialCategory}
-            supporters={supporters}
             onCityChange={handleCityChange}
             onNavigate={navigate}
             onOpenCampaignSupport={(cmp, mode = 'default') => {
@@ -811,7 +823,15 @@ export function App() {
               setCampaignSubMode('default');
               setPackageTarget(pkg);
             }}
+          />
+        )}
+        {currentPage.name === 'featured-recognition' && (
+          <FeaturedRecognitionPage
+            selectedCity={selectedCity}
+            supporters={supporters}
+            onNavigate={navigate}
             onQuickDonate={handleQuickDonate}
+            onRemovePreview={handleRemoveSupporterPreview}
           />
         )}
         {currentPage.name === 'campaign-detail' && (
@@ -935,6 +955,8 @@ export function App() {
             selectedCity={selectedCity}
             donations={donations}
             users={users}
+            supporters={supporters}
+            volunteerInterests={volunteerInterests}
             activity={activity}
             notifications={notifications}
             apiMode={apiMode}

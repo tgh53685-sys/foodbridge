@@ -272,19 +272,33 @@ export interface SupportPackage {
 
 export type SpotlightTag = 'campaign_sponsor' | 'impact_partner';
 
+export type RecognitionMode = 'private' | 'display_name' | 'featured_spotlight';
+
+export type SpotlightDuration = '30_days' | '90_days' | 'until_removed';
+
+export type PlaceholderPortraitId = 'portrait_warm' | 'portrait_sage' | 'portrait_navy';
+
 export interface SupporterEntry {
   id: string;
   city: CityId;
   campaignId: string;
   campaignTitle: string;
   supportKind: SupportKind;
+  recognitionMode: RecognitionMode;
   displayName: string;
   isAnonymous: boolean;
   showAmount: boolean;
   amountInr?: number;
+  itemCount?: number;
+  category?: CampaignCategory;
   itemSummary?: string;
   note?: string;
   spotlightTag?: SpotlightTag;
+  usePhoto?: boolean;
+  placeholderPortraitId?: PlaceholderPortraitId;
+  customPhotoDataUrl?: string;
+  displayDuration?: SpotlightDuration;
+  consentConfirmedAt?: string;
   isUserPreview?: boolean;
   createdAt: string;
   isDemo: true;
@@ -332,6 +346,7 @@ export type AppPage =
   | { name: 'donate' }
   | { name: 'campaigns'; initialCategory?: CampaignCategory | 'all' }
   | { name: 'campaign-detail'; id: string }
+  | { name: 'featured-recognition' }
   | { name: 'volunteer' }
   | { name: 'impact' }
   | { name: 'routes' }

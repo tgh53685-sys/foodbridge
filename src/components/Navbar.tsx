@@ -41,6 +41,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [donateOpen, setDonateOpen] = useState(false);
+  const [sponsorSubOpen, setSponsorSubOpen] = useState(false);
   const donateWrapRef = useRef<HTMLDivElement | null>(null);
   const cityConfig = getCityConfig(selectedCity);
 
@@ -56,10 +57,14 @@ export const Navbar: React.FC<NavbarProps> = ({
     const onClickOutside = (e: MouseEvent) => {
       if (donateWrapRef.current && !donateWrapRef.current.contains(e.target as Node)) {
         setDonateOpen(false);
+        setSponsorSubOpen(false);
       }
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setDonateOpen(false);
+      if (e.key === 'Escape') {
+        setDonateOpen(false);
+        setSponsorSubOpen(false);
+      }
     };
     document.addEventListener('mousedown', onClickOutside);
     window.addEventListener('keydown', onKey);
@@ -72,6 +77,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const handleNav = (page: AppPage) => {
     setMenuOpen(false);
     setDonateOpen(false);
+    setSponsorSubOpen(false);
     onNavigate(page);
   };
 
@@ -160,15 +166,20 @@ export const Navbar: React.FC<NavbarProps> = ({
               Campaigns
             </button>
 
-            {/* Accessible Donate dropdown menu */}
+            {/* Accessible Donate dropdown menu with nested Sponsor a campaign submenu */}
             <div className="nav-dropdown-wrap" ref={donateWrapRef}>
               <button
                 type="button"
                 id="nav-donate-menu"
-                className={`nav-link nav-dropdown-trigger ${donateOpen || activeName === 'donate' || activeName === 'find' ? 'nav-link--active' : ''}`}
+                className={`nav-link nav-dropdown-trigger ${donateOpen || activeName === 'donate' || activeName === 'find' || activeName === 'featured-recognition' ? 'nav-link--active' : ''}`}
                 aria-expanded={donateOpen}
                 aria-haspopup="menu"
-                onClick={() => setDonateOpen((o) => !o)}
+                onClick={() => {
+                  setDonateOpen((o) => {
+                    if (o) setSponsorSubOpen(false);
+                    return !o;
+                  });
+                }}
               >
                 Donate <IconChevronDown size={14} />
               </button>
@@ -181,12 +192,60 @@ export const Navbar: React.FC<NavbarProps> = ({
                     className="nav-dropdown-item"
                     onClick={() => {
                       setDonateOpen(false);
+                      setSponsorSubOpen(false);
                       onQuickDonate();
                     }}
                   >
                     <strong>Quick Donation (demo)</strong>
                     <span>Flexible money support — no real charge</span>
                   </button>
+
+                  {/* Nested submenu: Sponsor a campaign -> Optional featured recognition */}
+                  <div
+                    className="nav-submenu-wrap"
+                    onMouseEnter={() => setSponsorSubOpen(true)}
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      id="menu-sponsor-campaign"
+                      className="nav-dropdown-item nav-submenu-trigger"
+                      aria-expanded={sponsorSubOpen}
+                      aria-haspopup="menu"
+                      onClick={() => setSponsorSubOpen((s) => !s)}
+                    >
+                      <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                        <strong>Sponsor a campaign</strong>
+                        <span aria-hidden="true" style={{ fontSize: '0.85rem', color: 'var(--coral-600)' }}>▸</span>
+                      </span>
+                      <span>Packages &amp; optional featured recognition</span>
+                    </button>
+                    {sponsorSubOpen && (
+                      <div className="nav-submenu-panel" role="menu" aria-label="Sponsor a campaign options">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          id="submenu-choose-campaign"
+                          className="nav-dropdown-item"
+                          onClick={() => handleNav({ name: 'campaigns', initialCategory: 'all' })}
+                        >
+                          <strong>Choose a campaign / package</strong>
+                          <span>Food, groceries, clothing, school &amp; health kits</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          id="submenu-featured-recognition"
+                          className="nav-dropdown-item"
+                          onClick={() => handleNav({ name: 'featured-recognition' })}
+                        >
+                          <strong>Optional featured recognition</strong>
+                          <span>Secondary thank-you page &amp; consent controls</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
                   <button
                     type="button"
                     role="menuitem"
@@ -315,6 +374,11 @@ export const Navbar: React.FC<NavbarProps> = ({
         <button type="button" className="nav-link" onClick={() => handleNav({ name: 'home' })}>Home</button>
         <button type="button" className="nav-link" onClick={() => handleNav({ name: 'campaigns', initialCategory: 'all' })}>Explore Campaigns</button>
         <button type="button" className="nav-link" onClick={() => { setMenuOpen(false); onQuickDonate(); }}>Quick Donation (demo)</button>
+        <div className="mobile-submenu-group">
+          <span className="mobile-submenu-label">Donate → Sponsor a campaign</span>
+          <button type="button" className="nav-link" onClick={() => handleNav({ name: 'campaigns', initialCategory: 'all' })}>Choose a package / sponsor</button>
+          <button type="button" className="nav-link" onClick={() => handleNav({ name: 'featured-recognition' })}>Optional featured recognition</button>
+        </div>
         <button type="button" className="nav-link" onClick={() => handleNav({ name: 'campaigns', initialCategory: 'food_relief' })}>Sponsor a Community Meal</button>
         <button type="button" className="nav-link" onClick={() => handleNav({ name: 'campaigns', initialCategory: 'clothing_toys' })}>Clothing &amp; Toy Drive</button>
         <button type="button" className="nav-link" onClick={() => handleNav({ name: 'volunteer' })}>Volunteer</button>

@@ -8,6 +8,7 @@ import type {
   SupporterEntry,
   SupportPackage,
   UserProfile,
+  VolunteerInterest,
   VolunteerOpportunity,
 } from '../types';
 import { CITY_LIST, getCityConfig } from '../data/cities';
@@ -18,17 +19,16 @@ import {
   SAATH_FAQS,
   SUPPORT_KIND_LABEL,
   SUPPORT_PACKAGES,
+  computeCrossCategoryImpact,
   createCityCampaigns,
   createCommunityStories,
   createVolunteerOpportunities,
 } from '../data/campaigns';
-import { computeImpactStats } from '../utils/format';
 import { useCountUp } from '../hooks/useCountUp';
 import { useReveal } from '../hooks/useReveal';
 import { SaathHubScene3D } from '../components/SaathHubScene3D';
 import { StoryOverlay } from '../components/StoryOverlay';
 import { CampaignArtwork } from '../components/CampaignArtwork';
-import { CommunityThanksSection } from '../components/CommunityThanksSection';
 import {
   IconArrowRight,
   IconBox,
@@ -47,6 +47,7 @@ interface HomePageProps {
   donations: Donation[];
   users: UserProfile[];
   supporters: SupporterEntry[];
+  volunteerInterests: VolunteerInterest[];
   onCityChange: (city: CityId) => void;
   onNavigate: (page: AppPage) => void;
   onQuickDonate: () => void;
@@ -60,6 +61,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   donations,
   users,
   supporters,
+  volunteerInterests,
   onCityChange,
   onNavigate,
   onQuickDonate,
@@ -89,11 +91,13 @@ export const HomePage: React.FC<HomePageProps> = ({
   const volunteerRoles = useMemo(() => createVolunteerOpportunities(selectedCity), [selectedCity]);
   const stories = useMemo(() => createCommunityStories(selectedCity), [selectedCity]);
 
-  const stats = computeImpactStats(donations, users);
-  const sampleServings = useCountUp(stats.servingsRescued, 750, impactReveal.visible);
-  const sampleKits = useCountUp(214, 720, impactReveal.visible);
-  const sampleDrives = useCountUp(6, 600, impactReveal.visible);
-  const sampleVolunteers = useCountUp(48, 700, impactReveal.visible);
+  const cross = computeCrossCategoryImpact(selectedCity, donations, users, supporters, volunteerInterests);
+  const animServings = useCountUp(cross.food.servingsShared, 700, impactReveal.visible);
+  const animFunds = useCountUp(cross.money.totalDemoInr, 750, impactReveal.visible);
+  const animClothing = useCountUp(cross.clothing.estimatedItems, 680, impactReveal.visible);
+  const animGroceries = useCountUp(cross.groceries.totalDemoKits, 660, impactReveal.visible);
+  const animEdu = useCountUp(cross.education.totalDemoKits, 660, impactReveal.visible);
+  const animVolHours = useCountUp(cross.volunteering.baseSampleHours, 680, impactReveal.visible);
 
   return (
     <div className="page-transition">
@@ -394,26 +398,36 @@ export const HomePage: React.FC<HomePageProps> = ({
               </button>
             </div>
 
-            <div className="impact-metrics-grid impact-metrics-grid--4" style={{ marginTop: 22 }}>
+            <div className="impact-metrics-grid impact-metrics-grid--3" style={{ marginTop: 22 }}>
               <div className="saath-impact-stat">
-                <div className="saath-impact-val">{sampleServings}</div>
-                <div className="saath-impact-lbl">Sample food-relief portions</div>
-                <div className="saath-impact-note">Derived from active demo listings</div>
+                <div className="saath-impact-val">{animServings}</div>
+                <div className="saath-impact-lbl">Food · Servings shared (est.)</div>
+                <div className="saath-impact-note">{cross.food.donationsCollected} collected · ~{Math.round(cross.food.wasteAvoidedKg)} kg est. waste avoided</div>
               </div>
               <div className="saath-impact-stat">
-                <div className="saath-impact-val">{sampleKits}</div>
-                <div className="saath-impact-lbl">Essentials &amp; study kits (demo)</div>
-                <div className="saath-impact-note">Illustrative across 5 kit types</div>
+                <div className="saath-impact-val">₹{animFunds.toLocaleString('en-IN')}</div>
+                <div className="saath-impact-lbl">Money · Sample funds raised</div>
+                <div className="saath-impact-note">₹{cross.money.baseSampleInr.toLocaleString('en-IN')} base + ₹{cross.money.previewPledgesInr.toLocaleString('en-IN')} preview</div>
               </div>
               <div className="saath-impact-stat">
-                <div className="saath-impact-val">{sampleDrives}</div>
-                <div className="saath-impact-lbl">Active demo campaign pillars</div>
-                <div className="saath-impact-note">Food, funds, items, books &amp; health</div>
+                <div className="saath-impact-val">{animClothing}</div>
+                <div className="saath-impact-lbl">Clothing &amp; toys · Est. items</div>
+                <div className="saath-impact-note">{cross.clothing.totalDemoBundles} bundles × ~3 items assumed</div>
               </div>
               <div className="saath-impact-stat">
-                <div className="saath-impact-val">{sampleVolunteers}</div>
-                <div className="saath-impact-lbl">Sample local volunteers</div>
-                <div className="saath-impact-note">Fictional cohort for {cityConfig.label}</div>
+                <div className="saath-impact-val">{animGroceries}</div>
+                <div className="saath-impact-lbl">Groceries · Pantry kits (demo)</div>
+                <div className="saath-impact-note">Assumes ~1 kit per household in planning</div>
+              </div>
+              <div className="saath-impact-stat">
+                <div className="saath-impact-val">{animEdu}</div>
+                <div className="saath-impact-lbl">Education · School kits (demo)</div>
+                <div className="saath-impact-note">~{cross.education.estimatedMaterials.toLocaleString('en-IN')} stationery items (~16/kit)</div>
+              </div>
+              <div className="saath-impact-stat">
+                <div className="saath-impact-val">{animVolHours} hrs</div>
+                <div className="saath-impact-lbl">Volunteering · Sample hours</div>
+                <div className="saath-impact-note">{cross.volunteering.baseActivities} sample activities · {cross.volunteering.previewSignups} preview interest</div>
               </div>
             </div>
 
@@ -421,10 +435,10 @@ export const HomePage: React.FC<HomePageProps> = ({
             <div className="saath-alloc-card">
               <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, marginBottom: 14 }}>
                 <strong style={{ color: '#fbf7f0', fontSize: 'var(--text-base)' }}>
-                  How donations are intended to be used (illustrative demo model)
+                  How sample funds are allocated across campaigns (demo model)
                 </strong>
                 <span style={{ fontSize: 'var(--text-xs)', color: 'rgba(251,247,240,0.74)' }}>
-                  Example target split — requires audited accounts in production
+                  Target split only — requires audited accounts in production
                 </span>
               </div>
               <div className="saath-alloc-list">
@@ -451,15 +465,27 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       </section>
 
-      {/* 5. COMMUNITY SUPPORTERS & IMPACT PARTNERS */}
-      <section className="section--tight" aria-label="Community Supporters">
+      {/* 5. QUIET PRIVACY NOTE (No donor promotion or donor photos on homepage!) */}
+      <section className="section--tight" aria-label="Private giving and optional recognition">
         <div className="container">
-          <CommunityThanksSection
-            selectedCity={selectedCity}
-            supporters={supporters}
-            compact
-            onQuickDonate={onQuickDonate}
-          />
+          <div className="privacy-quiet-strip">
+            <div>
+              <strong>Anonymous by default — no public donor promotion here</strong>
+              <span>
+                SAATH keeps donor names, photos, and donation amounts off the homepage and main campaign list.
+                To read our consent policy or view optional thank-you recognition, open{' '}
+                <em>Donate → Sponsor a campaign → Optional featured recognition</em>.
+              </span>
+            </div>
+            <button
+              type="button"
+              id="home-optional-recognition-btn"
+              className="btn btn--secondary btn--sm"
+              onClick={() => onNavigate({ name: 'featured-recognition' })}
+            >
+              Optional recognition <IconArrowRight size={14} />
+            </button>
+          </div>
         </div>
       </section>
 

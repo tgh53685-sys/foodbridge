@@ -3,14 +3,31 @@ import type {
   CityId,
   CommunityCampaign,
   CommunityStory,
+  Donation,
+  PlaceholderPortraitId,
+  SpotlightDuration,
   SpotlightTag,
   SupporterEntry,
   SupportKind,
   SupportPackage,
+  UserProfile,
   VolunteerInterest,
   VolunteerOpportunity,
 } from '../types';
 import { getCityConfig } from './cities';
+import { computeImpactStats } from '../utils/format';
+
+export const SPOTLIGHT_DURATION_LABEL: Record<SpotlightDuration, string> = {
+  '30_days': '30 days (demo setting)',
+  '90_days': '90 days (demo setting)',
+  until_removed: 'Until I remove it (demo setting)',
+};
+
+export const PLACEHOLDER_PORTRAIT_OPTIONS: Array<{ id: PlaceholderPortraitId; label: string }> = [
+  { id: 'portrait_warm', label: 'Warm coral illustration' },
+  { id: 'portrait_sage', label: 'Soft green illustration' },
+  { id: 'portrait_navy', label: 'Deep navy illustration' },
+];
 
 export interface CampaignCategoryMeta {
   value: CampaignCategory;
@@ -433,9 +450,9 @@ export function createSampleSupporters(city: CityId): SupporterEntry[] {
   const h = (hrs: number) => new Date(now - hrs * 3600_000).toISOString();
 
   const namesByCity: Record<CityId, [string, string, string, string]> = {
-    bengaluru: ['Meera Nair (sample)', 'Indiranagar Book Club (sample)', 'Arjun Rao (sample)', 'HSR Runners Group (sample)'],
-    delhi: ['Kabir Sharma (sample)', 'North Campus Eco Society (sample)', 'Rhea Verma (sample)', 'Saket Neighbours Circle (sample)'],
-    mumbai: ['Neha Kulkarni (sample)', 'Powai Study Circle (sample)', 'Rohan Desai (sample)', 'Matunga Alumni Group (sample)'],
+    bengaluru: ['Meera Nair (fictional)', 'Indiranagar Book Club (fictional)', 'Arjun Rao (fictional)', 'HSR Runners Group (fictional)'],
+    delhi: ['Kabir Sharma (fictional)', 'North Campus Eco Society (fictional)', 'Rhea Verma (fictional)', 'Saket Neighbours Circle (fictional)'],
+    mumbai: ['Neha Kulkarni (fictional)', 'Powai Study Circle (fictional)', 'Rohan Desai (fictional)', 'Matunga Alumni Group (fictional)'],
   };
   const [n1, n2, n3, n4] = namesByCity[city];
 
@@ -445,10 +462,16 @@ export function createSampleSupporters(city: CityId): SupporterEntry[] {
       city,
       campaignId: `${city}-cmp-money`,
       campaignTitle: 'Flexible Community Support Fund',
+      category: 'money_donations',
       supportKind: 'money',
+      recognitionMode: 'featured_spotlight',
       displayName: n1,
       isAnonymous: false,
       showAmount: false,
+      usePhoto: true,
+      placeholderPortraitId: 'portrait_warm',
+      displayDuration: '90_days',
+      consentConfirmedAt: h(3),
       note: 'Happy to stand with local volunteers whenever needs shift.',
       spotlightTag: 'impact_partner',
       createdAt: h(3),
@@ -459,10 +482,17 @@ export function createSampleSupporters(city: CityId): SupporterEntry[] {
       city,
       campaignId: `${city}-cmp-education`,
       campaignTitle: 'Education & School Supplies Drive',
+      category: 'education',
       supportKind: 'items',
+      recognitionMode: 'featured_spotlight',
       displayName: n2,
       isAnonymous: false,
       showAmount: false,
+      itemCount: 6,
+      usePhoto: true,
+      placeholderPortraitId: 'portrait_sage',
+      displayDuration: '30_days',
+      consentConfirmedAt: h(14),
       itemSummary: '6 learning kits pledged (demo)',
       note: 'Every notebook helps a young reader feel prepared.',
       spotlightTag: 'campaign_sponsor',
@@ -474,10 +504,13 @@ export function createSampleSupporters(city: CityId): SupporterEntry[] {
       city,
       campaignId: `${city}-cmp-groceries`,
       campaignTitle: 'Monthly Groceries & Daily Essentials',
+      category: 'groceries',
       supportKind: 'items',
+      recognitionMode: 'private',
       displayName: 'Anonymous supporter',
       isAnonymous: true,
       showAmount: false,
+      itemCount: 2,
       itemSummary: '2 family grocery kits (demo)',
       createdAt: h(26),
       isDemo: true,
@@ -487,10 +520,13 @@ export function createSampleSupporters(city: CityId): SupporterEntry[] {
       city,
       campaignId: `${city}-cmp-clothing`,
       campaignTitle: 'Dignified Clothing & Toy Drive',
+      category: 'clothing_toys',
       supportKind: 'items',
+      recognitionMode: 'display_name',
       displayName: n3,
       isAnonymous: false,
       showAmount: false,
+      itemCount: 3,
       itemSummary: '3 sorted bundles (demo)',
       note: 'Washed, folded, and labelled by age group.',
       createdAt: h(42),
@@ -501,7 +537,9 @@ export function createSampleSupporters(city: CityId): SupporterEntry[] {
       city,
       campaignId: `${city}-cmp-health`,
       campaignTitle: 'Community Health & Hygiene Camps',
+      category: 'health_community',
       supportKind: 'money',
+      recognitionMode: 'private',
       displayName: 'Anonymous supporter',
       isAnonymous: true,
       showAmount: false,
@@ -513,7 +551,9 @@ export function createSampleSupporters(city: CityId): SupporterEntry[] {
       city,
       campaignId: `${city}-cmp-food`,
       campaignTitle: 'Shared Meals & Surplus Food Relief',
+      category: 'food_relief',
       supportKind: 'food',
+      recognitionMode: 'display_name',
       displayName: n4,
       isAnonymous: false,
       showAmount: false,
@@ -624,16 +664,16 @@ export const SAATH_FAQS: Array<{ q: string; a: string }> = [
     a: 'No. This is an interactive prototype using sample demo data only. No card numbers, UPI IDs, or bank details are collected, no money is processed, and no tax receipts (such as 80G) are issued.',
   },
   {
-    q: 'Can I keep my donation completely anonymous?',
-    a: 'Yes — anonymity is the default. Your name and demo amount are never displayed publicly unless you actively opt in to public recognition in the Community Supporters section. Even if you opt in to share your name, showing the demo amount requires a separate unchecked checkbox.',
+    q: 'Where is optional donor recognition and how do consent controls work?',
+    a: 'Donor promotion is kept off the homepage and main campaign list. Open Donate → Sponsor a campaign → Optional featured recognition to view the secondary page. Every donation defaults to Private / Anonymous. You must actively opt in to show your display name or request a featured spotlight with a photo, choose a display duration, and can remove your preview entry anytime.',
   },
   {
-    q: 'Are larger sponsors ranked higher than smaller supporters?',
-    a: 'No. Every supporter is valued equally. Opt-in Campaign Sponsor and Impact Partner spotlight tags are simply respectful thank-you labels — never leaderboards, rankings, or claims that larger gifts matter more.',
+    q: 'Are featured supporters ranked higher than anonymous or smaller donors?',
+    a: 'No. Every supporter is valued equally. Optional featured spotlights and thank-you tags never rank larger donors higher or claim they are more valuable than anonymous or smaller supporters.',
   },
   {
-    q: 'How does food relief fit into SAATH?',
-    a: 'Surplus food rescue and shared meals are one important campaign pillar within SAATH — not the entire identity. SAATH also coordinates groceries, clothing and toy drives, education kits, health & hygiene camps, flexible funds, and volunteering.',
+    q: 'How are the Impact numbers calculated?',
+    a: 'Every Impact card displays both its exact demo value and its assumption or calculation. Food relief metrics update live from claimed and collected demo listings, while sample campaign funds, kits, and volunteer hours are clearly separated from any preview pledges you make in this browser.',
   },
   {
     q: 'Does SAATH inspect, certify, or guarantee donated food?',
@@ -645,7 +685,150 @@ export const SAATH_FAQS: Array<{ q: string; a: string }> = [
   },
 ];
 
-const SUPPORTERS_KEY = (city: CityId) => `saath_supporters_v1_${city}`;
+export interface CrossCategoryImpactSummary {
+  food: {
+    servingsShared: number;
+    donationsCollected: number;
+    wasteAvoidedKg: number;
+    openListings: number;
+    formulaNote: string;
+  };
+  money: {
+    baseSampleInr: number;
+    previewPledgesInr: number;
+    totalDemoInr: number;
+    formulaNote: string;
+  };
+  clothing: {
+    baseSampleBundles: number;
+    previewBundles: number;
+    totalDemoBundles: number;
+    estimatedItems: number;
+    formulaNote: string;
+  };
+  groceries: {
+    baseSampleKits: number;
+    previewKits: number;
+    totalDemoKits: number;
+    estimatedFamilies: number;
+    formulaNote: string;
+  };
+  education: {
+    baseSampleKits: number;
+    previewKits: number;
+    totalDemoKits: number;
+    estimatedMaterials: number;
+    formulaNote: string;
+  };
+  volunteering: {
+    baseSampleHours: number;
+    baseActivities: number;
+    previewSignups: number;
+    sampleVolunteers: number;
+    formulaNote: string;
+  };
+}
+
+/**
+ * Computes transparent, clearly labelled demo impact across all 6 SAATH pillars.
+ * Base sample figures mirror campaign progress numbers and are strictly separated
+ * from interactive browser preview pledges/signups.
+ */
+export function computeCrossCategoryImpact(
+  _city: CityId,
+  donations: Donation[],
+  users: UserProfile[],
+  supporters: SupporterEntry[],
+  volunteerInterests: VolunteerInterest[]
+): CrossCategoryImpactSummary {
+  const foodStats = computeImpactStats(donations, users);
+  const userEntries = supporters.filter((s) => s.isUserPreview);
+
+  const previewPledgesInr = userEntries
+    .filter((s) => s.supportKind === 'money' && typeof s.amountInr === 'number')
+    .reduce((sum, s) => sum + (s.amountInr || 0), 0);
+
+  const previewBundles = userEntries
+    .filter((s) => s.category === 'clothing_toys')
+    .reduce((sum, s) => sum + (s.itemCount || 1), 0);
+
+  const previewGroceryKits = userEntries
+    .filter((s) => s.category === 'groceries')
+    .reduce((sum, s) => sum + (s.itemCount || 1), 0);
+
+  const previewEduKits = userEntries
+    .filter((s) => s.category === 'education')
+    .reduce((sum, s) => sum + (s.itemCount || 1), 0);
+
+  // Sample baseline numbers align directly with createCityCampaigns():
+  // Money fund (₹34,200) + Health camp fund (₹28,500) = ₹62,700 demo total
+  const baseSampleInr = 34200 + 28500;
+  const baseSampleBundles = 58;
+  const totalDemoBundles = baseSampleBundles + previewBundles;
+
+  const baseSampleKits = 44;
+  const totalDemoKits = baseSampleKits + previewGroceryKits;
+
+  const baseEduKits = 92;
+  const totalEduKits = baseEduKits + previewEduKits;
+
+  // Volunteering sample calculation: 3 roles × 4 sample sessions/month × avg hours
+  // Essentials sorting (2.5h) + Reading room (2h) + Food coordination (2h) = 6.5h/wk × 4 wks × ~2.5 vols ≈ 65 hrs
+  const baseActivities = 12;
+  const baseSampleHours = 65;
+
+  return {
+    food: {
+      servingsShared: foodStats.servingsRescued,
+      donationsCollected: foodStats.totalCollected,
+      wasteAvoidedKg: foodStats.foodWasteAvoidedKg,
+      openListings: foodStats.totalAvailable,
+      formulaNote:
+        'Live sum of stated servings and weights (kg) from claimed and collected demo listings only. Does not represent verified food safety or audited carbon savings.',
+    },
+    money: {
+      baseSampleInr,
+      previewPledgesInr,
+      totalDemoInr: baseSampleInr + previewPledgesInr,
+      formulaNote:
+        'Sample baseline (₹34,200 community fund + ₹28,500 wellness camps) plus any demo money previews entered in this browser. No real money was collected.',
+    },
+    clothing: {
+      baseSampleBundles,
+      previewBundles,
+      totalDemoBundles,
+      estimatedItems: totalDemoBundles * 3,
+      formulaNote:
+        'Assumes ~3 sorted items per bundle (2 clothing layers + 1 shawl/toy/book), multiplied by sample drive bundles plus your local item pledges.',
+    },
+    groceries: {
+      baseSampleKits,
+      previewKits: previewGroceryKits,
+      totalDemoKits,
+      estimatedFamilies: totalDemoKits,
+      formulaNote:
+        '1 dry pantry tote (~7 kg staples) supports 1 household in sample planning. Not a verified household distribution count.',
+    },
+    education: {
+      baseSampleKits: baseEduKits,
+      previewKits: previewEduKits,
+      totalDemoKits: totalEduKits,
+      estimatedMaterials: totalEduKits * 16,
+      formulaNote:
+        'Assumes 16 stationery items per student satchel (6 notebooks + 10 pencils/tools) across fictional learning-room pledges.',
+    },
+    volunteering: {
+      baseSampleHours,
+      baseActivities,
+      previewSignups: volunteerInterests.length,
+      sampleVolunteers: 15,
+      formulaNote:
+        'Illustrative estimate: 12 sample activities across 3 roles (avg. ~5.4 group hrs per activity = 65 hrs). Browser interest previews are counted separately, not as completed hours.',
+    },
+  };
+}
+
+const SUPPORTERS_KEY = (city: CityId) => `saath_supporters_v2_${city}`;
 const VOLUNTEERS_KEY = (city: CityId) => `saath_volunteers_v1_${city}`;
 
 export function loadSupporters(city: CityId): SupporterEntry[] {
@@ -653,7 +836,11 @@ export function loadSupporters(city: CityId): SupporterEntry[] {
     const raw = window.localStorage.getItem(SUPPORTERS_KEY(city));
     if (!raw) return createSampleSupporters(city);
     const parsed = JSON.parse(raw) as SupporterEntry[];
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : createSampleSupporters(city);
+    if (!Array.isArray(parsed) || parsed.length === 0) return createSampleSupporters(city);
+    return parsed.map((entry) => ({
+      ...entry,
+      recognitionMode: entry.recognitionMode ?? (entry.isAnonymous ? 'private' : entry.spotlightTag ? 'featured_spotlight' : 'display_name'),
+    }));
   } catch {
     return createSampleSupporters(city);
   }

@@ -3,13 +3,23 @@ import type {
   AppPage,
   CityId,
   CommunityCampaign,
+  PlaceholderPortraitId,
+  RecognitionMode,
+  SpotlightDuration,
   SpotlightTag,
   SupporterEntry,
   SupportPackage,
 } from '../types';
-import { CAMPAIGN_CATEGORY_META, SPOTLIGHT_TAG_LABEL, SUPPORT_KIND_LABEL } from '../data/campaigns';
+import {
+  CAMPAIGN_CATEGORY_META,
+  PLACEHOLDER_PORTRAIT_OPTIONS,
+  SPOTLIGHT_DURATION_LABEL,
+  SPOTLIGHT_TAG_LABEL,
+  SUPPORT_KIND_LABEL,
+} from '../data/campaigns';
 import { getCityConfig } from '../data/cities';
 import { CampaignArtwork } from './CampaignArtwork';
+import { PlaceholderPortrait } from './PlaceholderPortrait';
 import { IconArrowRight, IconCheckCircle, IconClose, IconShield } from './Icons';
 
 interface CampaignSupportModalProps {
@@ -52,10 +62,17 @@ export const CampaignSupportModal: React.FC<CampaignSupportModalProps> = ({
   const [unitCount, setUnitCount] = useState<number>(campaign?.defaultUnitCount ?? 2);
   const [itemNote, setItemNote] = useState('');
   const [dropoffArea, setDropoffArea] = useState(cityConfig.areas[0]?.label ?? cityConfig.label);
-  const [optInPublic, setOptInPublic] = useState(false); // strictly OFF by default
+
+  // Explicit privacy-first consent state (defaults strictly to 'private')
+  const [recognitionMode, setRecognitionMode] = useState<RecognitionMode>('private');
   const [displayName, setDisplayName] = useState('');
   const [showAmount, setShowAmount] = useState(false); // strictly OFF by default
-  const [spotlightTag, setSpotlightTag] = useState<SpotlightTag | ''>('');
+  const [spotlightTag, setSpotlightTag] = useState<SpotlightTag | ''>('campaign_sponsor');
+  const [usePhoto, setUsePhoto] = useState(true);
+  const [placeholderPortraitId, setPlaceholderPortraitId] = useState<PlaceholderPortraitId>('portrait_warm');
+  const [customPhotoDataUrl, setCustomPhotoDataUrl] = useState<string | undefined>(undefined);
+  const [displayDuration, setDisplayDuration] = useState<SpotlightDuration>('30_days');
+  const [consentChecked, setConsentChecked] = useState(false);
   const [supporterNote, setSupporterNote] = useState('');
   const [error, setError] = useState('');
   const [submittedEntry, setSubmittedEntry] = useState<SupporterEntry | null>(null);
@@ -75,6 +92,28 @@ export const CampaignSupportModal: React.FC<CampaignSupportModalProps> = ({
   const parsedCustom = customAmount.trim() ? Number(customAmount) : null;
   const effectiveAmount = parsedCustom !== null ? parsedCustom : selectedAmount;
 
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setError('Select an image file (JPG, PNG, or WebP) for local demo preview.');
+      return;
+    }
+    if (file.size > 1_800_000) {
+      setError('Please pick a smaller image (< 1.8 MB) for the local browser preview.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setCustomPhotoDataUrl(reader.result);
+        setUsePhoto(true);
+        setError('');
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -91,29 +130,45 @@ export const CampaignSupportModal: React.FC<CampaignSupportModalProps> = ({
         return;
       }
     }
-    if (optInPublic && displayName.trim().length < 2) {
-      setError('Enter a display name, or keep your preview anonymous.');
+    if (recognitionMode !== 'private' && displayName.trim().length < 2) {
+      setError('Enter a display name, or choose "Donate privately".');
       return;
     }
+    if (recognitionMode === 'featured_spotlight' && !consentChecked) {
+      setError('Please check the consent box to confirm where and how long your preview may appear.');
+      return;
+    }
+
+    const isPrivate = recognitionMode === 'private';
+    const isFeatured = recognitionMode === 'featured_spotlight';
+    const nowIso = new Date().toISOString();
 
     const entry: SupporterEntry = {
       id: `sup-user-${Date.now()}`,
       city: selectedCity,
       campaignId: pkg ? pkg.id : campaign!.id,
       campaignTitle: title,
+      category,
       supportKind: effectiveKind,
-      displayName: optInPublic ? displayName.trim() : 'Anonymous supporter',
-      isAnonymous: !optInPublic,
-      showAmount: effectiveKind === 'money' && optInPublic && showAmount,
+      recognitionMode,
+      displayName: isPrivate ? 'Anonymous supporter' : displayName.trim(),
+      isAnonymous: isPrivate,
+      showAmount: effectiveKind === 'money' && !isPrivate && showAmount,
       amountInr: effectiveKind === 'money' ? Math.round(effectiveAmount) : undefined,
+      itemCount: effectiveKind === 'items' ? Math.round(unitCount) : undefined,
       itemSummary:
         effectiveKind === 'items'
           ? `${unitCount} ${unitCount === 1 ? 'bundle/kit' : 'bundles/kits'} (${dropoffArea.split('—')[0].trim()})`
           : undefined,
-      spotlightTag: optInPublic && spotlightTag ? spotlightTag : undefined,
-      note: optInPublic && supporterNote.trim() ? supporterNote.trim() : itemNote.trim() || undefined,
+      spotlightTag: isFeatured && spotlightTag ? spotlightTag : undefined,
+      usePhoto: isFeatured && usePhoto,
+      placeholderPortraitId: isFeatured ? placeholderPortraitId : undefined,
+      customPhotoDataUrl: isFeatured && usePhoto ? customPhotoDataUrl : undefined,
+      displayDuration: isFeatured ? displayDuration : undefined,
+      consentConfirmedAt: isFeatured ? nowIso : undefined,
+      note: !isPrivate && supporterNote.trim() ? supporterNote.trim() : itemNote.trim() || undefined,
       isUserPreview: true,
-      createdAt: new Date().toISOString(),
+      createdAt: nowIso,
       isDemo: true,
     };
 
@@ -190,26 +245,47 @@ export const CampaignSupportModal: React.FC<CampaignSupportModalProps> = ({
                 <div><span>Item pledge</span><strong>{submittedEntry.itemSummary}</strong></div>
               )}
               <div>
-                <span>Public listing</span>
+                <span>Recognition choice</span>
                 <strong>
-                  {submittedEntry.isAnonymous
-                    ? 'Kept anonymous (private)'
-                    : `${submittedEntry.displayName}${submittedEntry.showAmount ? ' (amount shown)' : ' (amount hidden)'}`}
+                  {submittedEntry.recognitionMode === 'private'
+                    ? 'Private / anonymous (nothing displayed)'
+                    : submittedEntry.recognitionMode === 'display_name'
+                    ? `Display name only: ${submittedEntry.displayName}${submittedEntry.showAmount ? ' (amount shown)' : ' (amount hidden)'}`
+                    : `Featured spotlight: ${submittedEntry.displayName}${submittedEntry.showAmount ? ' (amount shown)' : ' (amount hidden)'}`}
                 </strong>
               </div>
-              {submittedEntry.spotlightTag && !submittedEntry.isAnonymous && (
-                <div>
-                  <span>Spotlight label</span>
-                  <strong>{SPOTLIGHT_TAG_LABEL[submittedEntry.spotlightTag]}</strong>
-                </div>
+              {submittedEntry.recognitionMode === 'featured_spotlight' && (
+                <>
+                  <div>
+                    <span>Where &amp; how long</span>
+                    <strong>Secondary Featured Recognition page · {SPOTLIGHT_DURATION_LABEL[submittedEntry.displayDuration ?? '30_days']}</strong>
+                  </div>
+                  <div>
+                    <span>Photo choice</span>
+                    <strong>{submittedEntry.usePhoto ? (submittedEntry.customPhotoDataUrl ? 'Local preview image' : 'Fictional placeholder art') : 'No photo'}</strong>
+                  </div>
+                </>
               )}
             </div>
-            <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-secondary)' }}>
-              {submittedEntry.isAnonymous
-                ? 'Because you kept this anonymous, your name and amount stay hidden in Community Supporters.'
-                : 'Your opted-in preview entry now appears in Community Supporters for this demo session.'}
+            <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-secondary)', lineHeight: 1.5 }}>
+              {submittedEntry.recognitionMode === 'private'
+                ? 'Because you donated privately, no name, photo, or amount appears anywhere on the site.'
+                : 'Your preview only appears on the secondary page (Donate → Sponsor a campaign → Optional featured recognition). You can click "Remove from preview" there anytime.'}
             </p>
-            <div className="modal-footer">
+            <div className="modal-footer" style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
+              {submittedEntry.recognitionMode !== 'private' && (
+                <button
+                  type="button"
+                  id="goto-recognition-after-submit"
+                  className="btn btn--secondary"
+                  onClick={() => {
+                    onClose();
+                    onNavigate({ name: 'featured-recognition' });
+                  }}
+                >
+                  Open Featured Recognition <IconArrowRight size={14} />
+                </button>
+              )}
               <button type="button" className="btn btn--primary" onClick={onClose}>
                 Done
               </button>
@@ -359,37 +435,53 @@ export const CampaignSupportModal: React.FC<CampaignSupportModalProps> = ({
               </>
             )}
 
-            {/* Privacy-First Optional Public Recognition (strictly OFF by default) */}
+            {/* 3-Choice Privacy & Optional Featured Recognition */}
             <fieldset className="recognition-fieldset">
-              <legend>Community Supporters recognition (optional)</legend>
+              <legend>Optional public thank-you &amp; privacy</legend>
               <label className="recognition-option">
                 <input
                   type="radio"
                   name="recognitionMode"
-                  checked={!optInPublic}
+                  checked={recognitionMode === 'private'}
                   onChange={() => {
-                    setOptInPublic(false);
+                    setRecognitionMode('private');
                     setShowAmount(false);
-                    setSpotlightTag('');
+                    setConsentChecked(false);
                   }}
                 />
                 <span>
-                  <strong>Keep anonymous (default)</strong> — never shows your name or amount.
+                  <strong>Donate privately (default)</strong> — never shows your name, photo, or amount.
                 </span>
               </label>
+
               <label className="recognition-option">
                 <input
                   type="radio"
                   name="recognitionMode"
-                  checked={optInPublic}
-                  onChange={() => setOptInPublic(true)}
+                  checked={recognitionMode === 'display_name'}
+                  onChange={() => {
+                    setRecognitionMode('display_name');
+                    setConsentChecked(false);
+                  }}
                 />
                 <span>
-                  <strong>Opt in to be thanked publicly</strong> in Community Supporters (demo).
+                  <strong>Show my display name</strong> — listed only on the secondary Featured Recognition page.
                 </span>
               </label>
 
-              {optInPublic && (
+              <label className="recognition-option">
+                <input
+                  type="radio"
+                  name="recognitionMode"
+                  checked={recognitionMode === 'featured_spotlight'}
+                  onChange={() => setRecognitionMode('featured_spotlight')}
+                />
+                <span>
+                  <strong>Request a featured supporter spotlight with a photo</strong> — optional thank-you card (never implies higher value than anonymous or smaller donors).
+                </span>
+              </label>
+
+              {recognitionMode !== 'private' && (
                 <div className="recognition-details">
                   <div className="field">
                     <label htmlFor="support-display-name" className="field-label">Public display name *</label>
@@ -398,11 +490,12 @@ export const CampaignSupportModal: React.FC<CampaignSupportModalProps> = ({
                       type="text"
                       maxLength={40}
                       className="field-input"
-                      placeholder="e.g., Ananya S. or Campus Club"
+                      placeholder="e.g., Ananya S. or Eco Club"
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
                     />
                   </div>
+
                   {effectiveKind === 'money' && (
                     <label className="recognition-subcheck">
                       <input
@@ -413,21 +506,109 @@ export const CampaignSupportModal: React.FC<CampaignSupportModalProps> = ({
                       <span>Also show the demo amount (optional — hidden by default)</span>
                     </label>
                   )}
-                  <div className="field">
-                    <label htmlFor="support-spotlight" className="field-label">
-                      Optional spotlight label <span className="field-hint">Equal respect — never a ranking</span>
-                    </label>
-                    <select
-                      id="support-spotlight"
-                      className="field-select"
-                      value={spotlightTag}
-                      onChange={(e) => setSpotlightTag(e.target.value as SpotlightTag | '')}
-                    >
-                      <option value="">Standard thank-you entry</option>
-                      <option value="campaign_sponsor">Campaign Sponsor (optional demo tag)</option>
-                      <option value="impact_partner">Impact Partner (optional demo tag)</option>
-                    </select>
-                  </div>
+
+                  {recognitionMode === 'featured_spotlight' && (
+                    <div className="spotlight-config-box">
+                      <div className="field">
+                        <label htmlFor="support-spotlight-tag" className="field-label">
+                          Optional label <span className="field-hint">Equal respect — not a ranking</span>
+                        </label>
+                        <select
+                          id="support-spotlight-tag"
+                          className="field-select"
+                          value={spotlightTag}
+                          onChange={(e) => setSpotlightTag(e.target.value as SpotlightTag | '')}
+                        >
+                          <option value="campaign_sponsor">{SPOTLIGHT_TAG_LABEL.campaign_sponsor}</option>
+                          <option value="impact_partner">{SPOTLIGHT_TAG_LABEL.impact_partner}</option>
+                          <option value="">Plain thank-you spotlight</option>
+                        </select>
+                      </div>
+
+                      <div className="field">
+                        <label className="recognition-subcheck">
+                          <input
+                            type="checkbox"
+                            checked={usePhoto}
+                            onChange={(e) => setUsePhoto(e.target.checked)}
+                          />
+                          <span>Include an optional photo / placeholder illustration</span>
+                        </label>
+                      </div>
+
+                      {usePhoto && (
+                        <>
+                          <div className="portrait-picker-grid">
+                            {PLACEHOLDER_PORTRAIT_OPTIONS.map((opt) => (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                className={`portrait-pick-btn ${!customPhotoDataUrl && placeholderPortraitId === opt.id ? 'is-active' : ''}`}
+                                onClick={() => {
+                                  setCustomPhotoDataUrl(undefined);
+                                  setPlaceholderPortraitId(opt.id);
+                                }}
+                                aria-label={opt.label}
+                              >
+                                <PlaceholderPortrait portraitId={opt.id} size={48} label={opt.label} />
+                                <span>{opt.label.split(' ')[0]}</span>
+                              </button>
+                            ))}
+                          </div>
+                          <div className="field">
+                            <label htmlFor="support-photo-upload" className="field-hint">
+                              Or preview your own local photo (stays only in this browser — never uploaded)
+                            </label>
+                            <input
+                              id="support-photo-upload"
+                              type="file"
+                              accept="image/*"
+                              className="field-input"
+                              style={{ padding: 6, fontSize: 'var(--text-xs)' }}
+                              onChange={handlePhotoUpload}
+                            />
+                          </div>
+                        </>
+                      )}
+
+                      <div className="field">
+                        <label htmlFor="support-duration" className="field-label">Display duration</label>
+                        <select
+                          id="support-duration"
+                          className="field-select"
+                          value={displayDuration}
+                          onChange={(e) => setDisplayDuration(e.target.value as SpotlightDuration)}
+                        >
+                          <option value="30_days">{SPOTLIGHT_DURATION_LABEL['30_days']}</option>
+                          <option value="90_days">{SPOTLIGHT_DURATION_LABEL['90_days']}</option>
+                          <option value="until_removed">{SPOTLIGHT_DURATION_LABEL.until_removed}</option>
+                        </select>
+                      </div>
+
+                      <div className="spotlight-disclosure">
+                        <strong>Where, how long &amp; how to remove:</strong>
+                        <ul>
+                          <li><strong>Where:</strong> Secondary page only (<em>Donate → Sponsor a campaign → Optional featured recognition</em>) — never on the homepage or campaign gallery.</li>
+                          <li><strong>Duration:</strong> {SPOTLIGHT_DURATION_LABEL[displayDuration]}.</li>
+                          <li><strong>Removal:</strong> Click <em>Remove from preview</em> on the recognition page or <em>Reset demo</em> in the header anytime.</li>
+                        </ul>
+                      </div>
+
+                      <label className="recognition-subcheck" style={{ alignItems: 'flex-start' }}>
+                        <input
+                          id="spotlight-consent-check"
+                          type="checkbox"
+                          checked={consentChecked}
+                          onChange={(e) => setConsentChecked(e.target.checked)}
+                          style={{ marginTop: 2 }}
+                        />
+                        <span>
+                          <strong>Explicit consent required:</strong> I consent to display my chosen display name and optional placeholder/photo on the secondary Featured Recognition page for the duration above.
+                        </span>
+                      </label>
+                    </div>
+                  )}
+
                   <div className="field">
                     <label htmlFor="support-note" className="field-label">
                       Short note <span className="field-hint">Optional</span>
@@ -437,7 +618,7 @@ export const CampaignSupportModal: React.FC<CampaignSupportModalProps> = ({
                       type="text"
                       maxLength={90}
                       className="field-input"
-                      placeholder="e.g., Proud to support local volunteers."
+                      placeholder="e.g., Glad to stand with local volunteers."
                       value={supporterNote}
                       onChange={(e) => setSupporterNote(e.target.value)}
                     />

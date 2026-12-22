@@ -21,11 +21,15 @@ export function useReveal<T extends HTMLElement>() {
           }
         });
       },
-      { threshold: 0.14, rootMargin: '0px 0px -30px 0px' }
+      { threshold: 0.01, rootMargin: '0px 0px 60px 0px' }
     );
 
     observer.observe(el);
-    return () => observer.disconnect();
+    const fallback = window.setTimeout(() => setVisible(true), 600);
+    return () => {
+      window.clearTimeout(fallback);
+      observer.disconnect();
+    };
   }, []);
 
   return { ref, visible };

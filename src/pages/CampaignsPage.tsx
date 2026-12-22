@@ -4,7 +4,6 @@ import type {
   CampaignCategory,
   CityId,
   CommunityCampaign,
-  SupporterEntry,
   SupportPackage,
 } from '../types';
 import {
@@ -16,28 +15,23 @@ import {
 } from '../data/campaigns';
 import { getCityConfig } from '../data/cities';
 import { CampaignArtwork } from '../components/CampaignArtwork';
-import { CommunityThanksSection } from '../components/CommunityThanksSection';
 import { IconArrowRight, IconCheckCircle, IconMapPin, IconShield } from '../components/Icons';
 
 interface CampaignsPageProps {
   selectedCity: CityId;
   initialCategory?: CampaignCategory | 'all';
-  supporters: SupporterEntry[];
   onCityChange: (city: CityId) => void;
   onNavigate: (page: AppPage) => void;
   onOpenCampaignSupport: (campaign: CommunityCampaign, mode?: 'default' | 'money') => void;
   onOpenPackageSupport: (pkg: SupportPackage) => void;
-  onQuickDonate: () => void;
 }
 
 export const CampaignsPage: React.FC<CampaignsPageProps> = ({
   selectedCity,
   initialCategory = 'all',
-  supporters,
   onNavigate,
   onOpenCampaignSupport,
   onOpenPackageSupport,
-  onQuickDonate,
 }) => {
   const cityConfig = getCityConfig(selectedCity);
   const [activeCategory, setActiveCategory] = useState<CampaignCategory | 'all'>(initialCategory);
@@ -212,12 +206,24 @@ export const CampaignsPage: React.FC<CampaignsPageProps> = ({
         </div>
       </section>
 
-      <section className="section--tight container" style={{ paddingBlock: '36px 28px' }}>
-        <CommunityThanksSection
-          selectedCity={selectedCity}
-          supporters={supporters}
-          onQuickDonate={onQuickDonate}
-        />
+      <section className="section--tight container" style={{ paddingBlock: '26px 20px' }}>
+        <div className="privacy-quiet-strip">
+          <div>
+            <strong>Privacy-first giving</strong>
+            <span>
+              Donor names, photos, and amounts are never published on the homepage or main campaign list.
+              To view or manage optional thank-you recognition, visit{' '}
+              <em>Donate → Sponsor a campaign → Optional featured recognition</em>.
+            </span>
+          </div>
+          <button
+            type="button"
+            className="btn btn--secondary btn--sm"
+            onClick={() => onNavigate({ name: 'featured-recognition' })}
+          >
+            Optional featured recognition <IconArrowRight size={14} />
+          </button>
+        </div>
       </section>
 
       <section className="container" style={{ paddingBottom: 56 }}>
